@@ -1,869 +1,883 @@
-# Graph Report - kicksdk  (2026-11-15)
+# Graph Report - kicksdk  (2026-11-29)
 
 ## Corpus Check
-- 383 files · ~154,439 words
+- 387 files · ~158,050 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 24 file(s) not represented in the graph (top: (none) 13, .jsonl 4, .toml 3)
 
 ## Summary
-- 3344 nodes · 6784 edges · 192 communities (154 shown, 38 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 342 edges (avg confidence: 0.89)
+- 3351 nodes · 7082 edges · 189 communities (152 shown, 37 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 436 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
-## Graph Freshness
-- Built from commit: `bd74f07c`
-- Run `git rev-parse HEAD` and compare to check if the graph is stale.
-- Run `graphify update .` after code changes (no API cost).
-
 ## Community Hubs (Navigation)
-- api.dart
-- kicksdk-nif/src/lib.rs
-- build.dart
-- kicksdk-ffi/src/lib.rs
-- Endpoints
-- Kicksdk.Native
-- test_user_token.py
-- events.rs
-- call
-- record-api.mjs
-- _
-- drops.rs
-- io_test.dart
-- http.rs
-- with
-- Kicksdk.PublicApi
-- string
-- rewards.rs
-- JsValue
-- ChatFeed
-- test_aio.py
-- to_endpoints
-- website.rs
-- with
-- native.dart
-- user_api_test.dart
-- user-token.test.js
-- Kicksdk.Website
-- Chat
-- _call
-- Backoff
-- type_error
-- aio.py
-- oauth.py
-- accept
-- dispatch.rs
-- Action
-- Request
-- call
-- consumer.ts
-- kicksdk-wasm/src/lib.rs
-- index.js
-- package.json
-- rewards.py
-- Kick: what we know
-- record-realtime.mjs
-- mod.rs
-- webhooks.rs
-- fixtures.rs
-- tests/session.rs
-- uses
-- oauth.rs
-- hook_test.dart
-- realtime/session.rs
-- Scope
-- outputs
-- index.d.ts
-- webhooks.py
-- with
-- Session
-- connectChat
-- public_api_actions.rs
-- Releasing
-- updates
-- hex
-- bindings/dart/pubspec.yaml
-- _request
-- content.rs
-- jobs
-- build-js
-- Kick
-- ads.rs
-- backoff.rs
-- env
-- Kicksdk.Realtime.Session
-- local-socket.test.js
-- __init__.py
-- out
-- contents
-- chat.test.js
-- kicksdk
-- moderation.rs
-- freshness
-- run
-- Kicksdk.Realtime.Backoff
-- realtime.py
-- WebhookError
-- ffi
-- jobs
-- jobs
-- WebhookEvent
-- dry_run
-- compilerOptions
-- 0.3.0
-- Pkce
-- wheels-test
-- main.rs
-- ads.py
-- Shape
-- How kicksdk is built, and why
-- include
-- python
-- Kicksdk.Native.Build
-- Kicksdk.Webhooks
-- compilerOptions
-- drops.py
-- revoke_request
-- elixir
-- record-api.test.mjs
-- release-plan.sh
-- kicksdk/chat.py
-- moderation.py
-- QuickBackoff
-- PublicKey
-- uint
-- with
-- plan
-- examples/dart/pubspec.yaml
-- hex-package
-- vendored
-- jobs
-- npm
-- pypi
-- Kicksdk.UserApiTest
-- Kicksdk.MixProject
-- Conn
-- Freshness
-- part
-- js
-- lint
-- build-ffi
-- release
-- upload-nif
-- kicksdk
-- Request
-- sdist
-- wheels
-- consistency
-- dart
-- vendored
-- True
-- part
-- vendored
-- Kicksdk.Moderation
-- UserToken
-- Phase
-- Person
-- crates-package
-- js
-- nif-tarballs
-- pub-package
-- js
-- nif
-- packages
-- vendored
-- wheels
-- True
-- Other
-- Pending
-- env
-- Kicksdk (Elixir)
-- kicksdk.h
-- publish-dart.sh
-- release-check.sh
-- upload-release-assets.sh
-- without-rust.sh
-- docs/public_api/README.md
-- webhook/README.md
-- build-docs.sh
-- build-js.sh
-- check-built.sh
-- check-dart-archive.sh
-- check-glibc.sh
-- check-hex-package.sh
-- dart-checksums.sh
-- ffi-targets.sh
-- install-wasm-tools.sh
-- package-files.sh
-- package-nif.sh
-- vendor-native.sh
-- version.sh
-- REQUIRED_ORIGIN
-- kicksdk-py
+- Dart API Surface
+- Elixir NIF Bridge
+- Event Parsing
+- C FFI Sessions
+- Dart Native Build Hook
+- Python Tests & API Table
+- Public API Requests
+- Dispatch Layer
+- Dart IO Internals
+- Python Async Chat Tests
+- Website API Core
+- Dart Chat Connection Tests
+- Elixir Public API
+- Elixir Native Calls
+- HTTP Core Types
+- Docs Deploy Workflow
+- API Recorder Tool
+- Ads Drops Channels
+- WASM Endpoints
+- Elixir Requests Core
+- Elixir Website & Tests
+- WASM Result Helpers
+- Elixir Chat Example
+- Rust Fixture Tests
+- Rewards API
+- Dart Native Session
+- Dart API Tests
+- Python OAuth
+- JS Test Suite
+- Architecture & Kick Docs
+- Python Content Parsing
+- WASM Actions
+- Realtime Session Actions
+- Python Public API
+- JS Type Exports
+- Python Package Core
+- Python Fake Socket Server
+- WASM Listing Requests
+- Python Chat Drops
+- JS Package Manifest
+- Python User Session
+- Release Workflow Steps
+- Python Rewards
+- Realtime Session Options
+- Realtime Session Tests
+- CI Build Workflow
+- Realtime Recorder Tool
+- Python ChatFeed Loop
+- WASM Webhook Verify
+- OAuth Scopes
+- Moderation API
+- Webhook Verification
+- Rust OAuth
+- Dart Hook Tests
+- Elixir User API Tests
+- Release Plan Outputs
+- Python Website Bindings
+- Python Fetch Followed
+- CI Matrix Settings
+- Binding READMEs
+- fake-kick cluster
+- realtime cluster
+- webhooks cluster
+- dependabot cluster
+- release cluster
+- pubspec cluster
+- index cluster
+- content cluster
+- build cluster
+- release cluster
+- session cluster
+- chat cluster
+- backoff cluster
+- ci cluster
+- release cluster
+- oauth cluster
+- index cluster
+- local-kick cluster
+- mod cluster
+- backoff cluster
+- index.d cluster
+- webhooks cluster
+- README cluster
+- build cluster
+- ci cluster
+- release cluster
+- release cluster
+- build cluster
+- realtime cluster
+- webhooks cluster
+- record-api.test cluster
+- tsconfig cluster
+- oauth cluster
+- build cluster
+- record-api cluster
+- ads cluster
+- webhooks cluster
+- lib cluster
+- lib cluster
+- build cluster
+- ci cluster
+- ci cluster
+- ci cluster
+- release cluster
+- tsconfig.docs cluster
+- oauth cluster
+- oauth cluster
+- release-plan cluster
+- 185032_a690 cluster
+- misc cluster
+- chat cluster
+- moderation cluster
+- webhooks cluster
+- webhooks cluster
+- release-dry-run cluster
+- README cluster
+- CHANGELOG cluster
+- pubspec cluster
+- build cluster
+- build cluster
+- release-dry-run cluster
+- mix cluster
+- local-kick cluster
+- build cluster
+- release cluster
+- release cluster
+- release cluster
+- release cluster
+- release cluster
+- Cargo cluster
+- README cluster
+- build cluster
+- build cluster
+- ci cluster
+- ci cluster
+- ci cluster
+- release cluster
+- release-dry-run cluster
+- release cluster
+- release cluster
+- CONTRIBUTING cluster
+- test_aio cluster
+- mod cluster
+- session cluster
+- build cluster
+- build cluster
+- build cluster
+- build cluster
+- ci cluster
+- ci cluster
+- ci cluster
+- release-dry-run cluster
+- release-dry-run cluster
+- release-dry-run cluster
+- release-dry-run cluster
+- release-dry-run cluster
+- release-dry-run cluster
+- oauth cluster
+- release-dry-run cluster
+- kicksdk cluster
+- publish-dart cluster
+- release-check cluster
+- upload-release-assets cluster
+- without-rust cluster
+- test_aio cluster
+- build-docs cluster
+- build-js cluster
+- check-built cluster
+- check-dart-archive cluster
+- check-glibc cluster
+- check-hex-package cluster
+- dart-checksums cluster
+- ffi-targets cluster
+- install-wasm-tools cluster
+- package-files cluster
+- package-nif cluster
+- vendor-native cluster
+- version cluster
+- index.d cluster
+- pyproject cluster
 
 ## God Nodes (most connected - your core abstractions)
-1. `Endpoints` - 83 edges
-2. `result()` - 73 edges
-3. `Kicksdk.Native` - 70 edges
-4. `Request` - 68 edges
-5. `term()` - 68 edges
-6. `err()` - 63 edges
-7. `_request()` - 62 edges
-8. `to_endpoints()` - 58 edges
-9. `_` - 56 edges
-10. `_call()` - 56 edges
+1. `call()` - 126 edges
+2. `Endpoints` - 85 edges
+3. `result()` - 77 edges
+4. `Kicksdk.Native` - 70 edges
+5. `Request` - 70 edges
+6. `term()` - 68 edges
+7. `_request()` - 65 edges
+8. `err()` - 63 edges
+9. `_` - 61 edges
+10. `to_endpoints()` - 60 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Dart (kicksdk)` --references--> `connectChat()`  [INFERRED]
-  CHANGELOG.md → bindings/js/index.js
-- `Dart (kicksdk) and the C ABI (kicksdk-ffi)` --references--> `connectChat()`  [INFERRED]
-  CHANGELOG.md → bindings/js/index.js
-- `JavaScript (kicksdk-js)` --references--> `connectChat()`  [INFERRED]
-  CHANGELOG.md → bindings/js/index.js
-- `No I/O in the core` --references--> `connectChat()`  [INFERRED]
-  docs/architecture.md → bindings/js/index.js
-- `2. Authorization` --references--> `state()`  [INFERRED]
-  docs/KICK.md → bindings/js/index.js
+- `Status Error Response Excerpt Propagation` --conceptually_related_to--> `Version 0.3.0 Release`  [INFERRED]
+  .memories/2026-11-15/191915_9064.md → CHANGELOG.md
+- `Language Examples Overview` --references--> `kicksdk Overview`  [INFERRED]
+  examples/README.md → README.md
+- `user_token_actions_by_name()` --references--> `tags`  [INFERRED]
+  crates/kicksdk/src/dispatch.rs → .github/workflows/release.yml
+- `server()` --calls--> `chat_connection_request()`  [EXTRACTED]
+  examples/elixir/chat.exs → bindings/elixir/lib/kicksdk/realtime.ex
+- `server()` --calls--> `parse_connection()`  [EXTRACTED]
+  examples/elixir/chat.exs → bindings/elixir/lib/kicksdk/realtime.ex
 
 ## Import Cycles
-- 1-file cycle: `crates/kicksdk/tests/public_api_actions.rs -> crates/kicksdk/tests/public_api_actions.rs`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/ads.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/channels.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/chat.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/content.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/drops.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/events.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/moderation.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/oauth.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/public_api.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/realtime.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/rewards.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/webhooks.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/website.py -> bindings/python/python/kicksdk/__init__.py`
+- 2-file cycle: `crates/kicksdk/src/events.rs -> crates/kicksdk/src/lib.rs -> crates/kicksdk/src/events.rs`
+- 2-file cycle: `crates/kicksdk/src/http.rs -> crates/kicksdk/src/lib.rs -> crates/kicksdk/src/http.rs`
+- 2-file cycle: `crates/kicksdk/src/realtime/mod.rs -> crates/kicksdk/src/realtime/session.rs -> crates/kicksdk/src/realtime/mod.rs`
+- 3-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/channels.py -> bindings/python/python/kicksdk/public_api.py -> bindings/python/python/kicksdk/__init__.py`
+- 3-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/ads.py -> bindings/python/python/kicksdk/public_api.py -> bindings/python/python/kicksdk/__init__.py`
+- 3-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/chat.py -> bindings/python/python/kicksdk/public_api.py -> bindings/python/python/kicksdk/__init__.py`
+- 3-file cycle: `bindings/python/python/kicksdk/__init__.py -> bindings/python/python/kicksdk/drops.py -> bindings/python/python/kicksdk/public_api.py -> bindings/python/python/kicksdk/__init__.py`
 
-## Communities (192 total, 38 thin omitted)
+## Hyperedges (group relationships)
+- **Kick Core Data Ingestion Channels** — docs_kick_public_api, docs_kick_webhooks, docs_kick_website_api, docs_kick_realtime_feed [EXTRACTED 1.00]
+- **Realtime Chat Feed Resilience and Reconnection Flow** — docs_kick_centrifugo_protocol, docs_architecture_realtime_session, docs_architecture_backoff_escalation [INFERRED 0.95]
+- **Cross-Language Multi-Package Distribution System** — docs_architecture_multi_language_bindings, docs_architecture_precompiled_source_dual_distribution, docs_releasing_registry_distribution [INFERRED 0.95]
+- **Cross-Language Chat Feed Drivers** — examples_readme_example_rust, examples_readme_example_javascript, examples_readme_example_python, examples_readme_example_dart, examples_readme_example_elixir [EXTRACTED 1.00]
+- **Sans-I/O Architecture and Binding Parity** — readme_sans_io_architecture, _memories_2026_11_15_185032_a690_sans_io_csprng, _memories_2026_11_15_191915_9064_api_table_parity [INFERRED 0.85]
+- **Centrifugo Realtime Feed Reconnection & Backoff Subsystem** — changelog_terminal_close_reconnect, changelog_backoff_jitter, readme_module_realtime [INFERRED 0.85]
+- **Multi-Language connectChat Realtime Driver** — bindings_dart_readme_connect_chat, bindings_js_readme_connect_chat, bindings_python_readme_connect_chat [INFERRED 0.95]
+- **Multi-Language fetchAllFollowed Helper** — bindings_dart_readme_fetch_all_followed, bindings_js_readme_fetch_all_followed, bindings_python_readme_fetch_all_followed [INFERRED 0.95]
+- **Documentation-Derived Fixtures Suite** — fixtures_docs_readme_doc_fixtures, fixtures_docs_oauth_readme_spec_examples, fixtures_docs_public_api_readme_spec_payloads, fixtures_docs_webhook_readme_unsubscribed_payloads [INFERRED 0.85]
 
-### Community 0 - "api.dart"
+## Communities (189 total, 37 thin omitted)
+
+### Community 0 - "Dart API Surface"
 Cohesion: 0.01
-Nodes (134): acceptRequest, _actions, adBreakRequest, Ads, authorizeUrl, Backoff, banRequest, body (+126 more)
+Nodes (138): acceptRequest, _actions, adBreakRequest, Ads, authorizeUrl, Backoff, banRequest, body (+130 more)
 
-### Community 1 - "kicksdk-nif/src/lib.rs"
+### Community 1 - "Elixir NIF Bridge"
 Cohesion: 0.08
 Nodes (96): a_backoff_keeps_its_terminal_count_across_calls(), a_busy_session_is_refused_instead_of_waited_for(), a_negative_clock_is_counted_from_its_first_reading(), a_poisoned_session_is_refused_until_reset(), app_token_request(), argument_error(), backoff(), backoff_new() (+88 more)
 
-### Community 2 - "build.dart"
+### Community 2 - "Event Parsing"
+Cohesion: 0.04
+Nodes (87): Badge, BadgeImage, chat_message(), CHAT_MESSAGE, CHAT_MOVE_TO_SUPPORTED_CHANNEL, ChatMessage, CHATROOM_CLEAR, GIFTED_SUBSCRIPTIONS (+79 more)
+
+### Community 3 - "C FFI Sessions"
+Cohesion: 0.06
+Nodes (31): args(), call(), caught(), _native(), NativeBackoff, NativeSession, panic_message(), result() (+23 more)
+
+### Community 4 - "Dart Native Build Hook"
 Cohesion: 0.03
 Nodes (67): actual, androidEnvironment, arch, args, assetName, base, build, buildFromSource (+59 more)
 
-### Community 3 - "kicksdk-ffi/src/lib.rs"
-Cohesion: 0.06
-Nodes (29): args(), call(), caught(), _native(), NativeBackoff, NativeSession, panic_message(), result() (+21 more)
-
-### Community 4 - "Endpoints"
+### Community 5 - "Python Tests & API Table"
 Cohesion: 0.07
-Nodes (49): Endpoints, endpoints_by_parts(), AppToken, batch(), BATCH, batch_of(), batches_are_capped(), bounded() (+41 more)
+Nodes (33): files(), response(), test_a_recorded_session_replays(), test_errors_carry_kicks_status(), test_next_delay_for_refuses_a_bad_wait(), test_packaged_licenses_are_the_repositorys(), test_parsers_read_the_recordings(), test_reconnect_codes_and_backoff() (+25 more)
 
-### Community 5 - "Kicksdk.Native"
-Cohesion: 0.06
-Nodes (63): Kicksdk.Native, app_token_request(), backoff_new(), backoff_next_for(), backoff_reset(), call(), call_dirty(), channel_request() (+55 more)
-
-### Community 6 - "test_user_token.py"
-Cohesion: 0.07
-Nodes (32): files(), response(), test_a_recorded_session_replays(), test_errors_carry_kicks_status(), test_next_delay_for_refuses_a_bad_wait(), test_packaged_licenses_are_the_repositorys(), test_parsers_read_the_recordings(), test_reconnect_codes_and_backoff() (+24 more)
-
-### Community 7 - "events.rs"
-Cohesion: 0.04
-Nodes (52): Badge, BadgeImage, CHAT_MESSAGE, CHAT_MOVE_TO_SUPPORTED_CHANNEL, ChatMessage, CHATROOM_CLEAR, GIFTED_SUBSCRIPTIONS, GIFTED_SUBSCRIPTIONS_PLAIN (+44 more)
-
-### Community 8 - "call"
-Cohesion: 0.06
-Nodes (40): Kicksdk.Ads, ad_break_request(), enroll_request(), parse_ad_break(), parse_status(), status_request(), Kicksdk.Channels, update_request() (+32 more)
-
-### Community 9 - "record-api.mjs"
+### Community 6 - "Public API Requests"
 Cohesion: 0.09
-Nodes (47): CATALOG_KEEP, cmdActions(), cmdApp(), cmdLogin(), cmdRevoke(), cmdStatus(), cmdUserReads(), COLOR_KEYS (+39 more)
+Nodes (51): encode(), a_token_cannot_add_headers(), AppToken, batch(), BATCH, batch_of(), batches_are_capped(), bounded() (+43 more)
 
-### Community 10 - "_"
+### Community 7 - "Dispatch Layer"
+Cohesion: 0.11
+Nodes (27): a_session_by_name(), a_session_that_panicked_is_refused_until_closed(), answer(), Args, call(), DispatchError, endpoints_refuse_unknown_keys(), errors_keep_kicks_status() (+19 more)
+
+### Community 8 - "Dart IO Internals"
 Cohesion: 0.04
-Nodes (42): _, b, ChatDrop, clientId, clock, close, closed, code (+34 more)
+Nodes (46): _, b, ChatDrop, client, clientId, clock, close, closed (+38 more)
 
-### Community 11 - "drops.rs"
-Cohesion: 0.07
-Nodes (29): ad_break_request(), MAX_TAGS, patches_what_is_given(), update_request(), body(), delete_request(), MAX_BYTES, MAX_CHARACTERS (+21 more)
+### Community 9 - "Python Async Chat Tests"
+Cohesion: 0.11
+Nodes (29): backoff_of(), Kick, next_event(), run(), stay(), test_a_dropped_connection_or_a_5xx_is_retried(), test_a_failed_refresh_keeps_the_connection_and_a_slow_one_does_not_block_pings(), test_a_full_buffer_drops_the_oldest_and_says_so() (+21 more)
 
-### Community 12 - "io_test.dart"
+### Community 10 - "Website API Core"
+Cohesion: 0.13
+Nodes (34): Endpoints, endpoints_by_parts(), json(), segment(), acting(), acting_carries_the_session(), ban_request(), channel_request() (+26 more)
+
+### Community 11 - "Dart Chat Connection Tests"
 Cohesion: 0.04
 Nodes (43): ChatConnection, asked, backoff, chat_, clientIds, closeOnConnect, connect, connections (+35 more)
 
-### Community 13 - "http.rs"
-Cohesion: 0.08
-Nodes (28): data(), debug_hides_a_token_in_the_query(), debug_hides_credentials(), encode(), Error, Invalid, Json, Shape (+20 more)
+### Community 12 - "Elixir Public API"
+Cohesion: 0.07
+Nodes (37): Kicksdk.Ads, ad_break_request(), enroll_request(), parse_ad_break(), parse_status(), status_request(), Kicksdk.Chat, delete_request() (+29 more)
 
-### Community 14 - "with"
+### Community 13 - "Elixir Native Calls"
+Cohesion: 0.08
+Nodes (45): emote_url(), Kicksdk.Native, call(), dirty?(), emote_url(), err(), parse_app_token(), parse_app_token_dirty() (+37 more)
+
+### Community 14 - "HTTP Core Types"
+Cohesion: 0.07
+Nodes (25): debug_hides_a_token_in_the_query(), debug_hides_credentials(), Error, Invalid, Json, Shape, Status, errors_say_what_went_wrong() (+17 more)
+
+### Community 15 - "Docs Deploy Workflow"
 Cohesion: 0.05
 Nodes (41): runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group, environment, needs (+33 more)
 
-### Community 15 - "Kicksdk.PublicApi"
-Cohesion: 0.08
-Nodes (32): Kicksdk, describe(), encode(), encode_endpoints(), endpoint!(), endpoints!(), request(), Kicksdk.PublicApi (+24 more)
+### Community 16 - "API Recorder Tool"
+Cohesion: 0.13
+Nodes (38): CATALOG_KEEP, cmdActions(), cmdApp(), cmdLogin(), cmdRevoke(), cmdStatus(), cmdUserReads(), COLOR_KEYS (+30 more)
 
-### Community 16 - "string"
-Cohesion: 0.15
-Nodes (25): chat_message(), kicks(), parse(), pin(), pin_from_history(), array(), boolean(), decode_twice() (+17 more)
-
-### Community 17 - "rewards.rs"
-Cohesion: 0.11
-Nodes (32): accept_request(), answers_are_read_leniently(), body(), create_request(), decide(), delete_request(), FailedRedemption, list_request() (+24 more)
-
-### Community 18 - "JsValue"
-Cohesion: 0.18
-Nodes (34): ads_parse_ad_break(), ads_parse_status(), chat_parse_send(), drops_parse_claims(), http_status(), kicks_leaderboard_request(), oauth_parse_introspect(), oauth_parse_revoke() (+26 more)
-
-### Community 19 - "ChatFeed"
+### Community 17 - "Ads Drops Channels"
 Cohesion: 0.09
-Nodes (11): ChatDrop, ChatFeed, apply(), refresh(), _closed_by_socket(), connect_chat(), _describe(), _now() (+3 more)
+Nodes (30): ad_break_request(), AdBreak, AdBreakState, AdLimits, AdStatus, builds_the_three(), enroll_request(), MAX_BREAK_SECONDS (+22 more)
 
-### Community 20 - "test_aio.py"
-Cohesion: 0.13
-Nodes (23): backoff_of(), next_event(), run(), wrapper(), stay(), test_a_dropped_connection_or_a_5xx_is_retried(), test_a_panic_in_the_core_stops_the_feed_with_the_error(), test_a_refreshed_token_is_sent_on_the_same_connection() (+15 more)
+### Community 18 - "WASM Endpoints"
+Cohesion: 0.11
+Nodes (37): ads_ad_break_request(), ads_enroll_request(), ads_status_request(), app_token_request(), ban_request(), channel_request(), channel_user_request(), channels_by_ids_request() (+29 more)
 
-### Community 21 - "to_endpoints"
-Cohesion: 0.13
-Nodes (32): ads_ad_break_request(), ads_enroll_request(), ads_status_request(), app_token_request(), ban_request(), channel_request(), channel_user_request(), channels_by_ids_request() (+24 more)
+### Community 19 - "Elixir Requests Core"
+Cohesion: 0.08
+Nodes (35): Kicksdk, describe(), encode(), encode_endpoints(), endpoint!(), endpoints!(), request(), app_token_request() (+27 more)
 
-### Community 22 - "website.rs"
-Cohesion: 0.16
-Nodes (23): acting(), acting_carries_the_session(), ban_request(), channel_request(), channel_user_request(), ChannelUser, delete_message_request(), followers_come_as_numbers_or_strings() (+15 more)
-
-### Community 23 - "with"
-Cohesion: 0.10
-Nodes (33): environment, if, name, needs, runs-on, steps, timeout-minutes, steps (+25 more)
-
-### Community 24 - "native.dart"
+### Community 20 - "Elixir Website & Tests"
 Cohesion: 0.06
-Nodes (25): a, abiVersion, args, _call, _checkAbi, _checked, close, _finalizer (+17 more)
+Nodes (15): Kicksdk.Events, Kicksdk.Webhooks, freshness(), Kicksdk.Website, followed_request(), me_request(), parse_action(), parse_followed() (+7 more)
 
-### Community 25 - "user_api_test.dart"
+### Community 21 - "WASM Result Helpers"
+Cohesion: 0.18
+Nodes (36): ads_parse_ad_break(), ads_parse_status(), chat_parse_send(), drops_parse_claims(), followed_request(), http_status(), kicks_leaderboard_request(), oauth_parse_introspect() (+28 more)
+
+### Community 22 - "Elixir Chat Example"
+Cohesion: 0.11
+Nodes (31): chat_channels(), retry_after_ms(), Kicksdk.Realtime, chat_channels(), parse_connection(), parse_token(), required_origin(), retry_after_ms() (+23 more)
+
+### Community 23 - "Rust Fixture Tests"
+Cohesion: 0.13
+Nodes (26): a_missing_token_is_an_error_status(), channels_carry_subscriber_counts(), documented(), documented_livestreams_are_read(), documented_reads_are_read(), fixtures(), followed_channels_are_read(), legacy_chat_payloads_parse() (+18 more)
+
+### Community 24 - "Rewards API"
+Cohesion: 0.13
+Nodes (28): accept_request(), body(), create_request(), decide(), delete_request(), FailedRedemption, list_request(), MAX_DESCRIPTION (+20 more)
+
+### Community 25 - "Dart Native Session"
+Cohesion: 0.06
+Nodes (26): a, abiVersion, args, call, _call, _checkAbi, _checked, close (+18 more)
+
+### Community 26 - "Dart API Tests"
 Cohesion: 0.07
 Nodes (20): KickException, files, fixtures, main, r, response, answer, docs (+12 more)
 
-### Community 26 - "user-token.test.js"
-Cohesion: 0.11
-Nodes (11): FIXTURES, here, WASM, FakeSocket, docs(), fixture(), body, dir (+3 more)
-
-### Community 27 - "Kicksdk.Website"
-Cohesion: 0.07
-Nodes (11): Kicksdk.Events, emote_url(), Kicksdk.Website, me_request(), parse_action(), parse_channel(), parse_me(), Kicksdk.ConventionsTest (+3 more)
-
-### Community 28 - "Chat"
-Cohesion: 0.14
-Nodes (27): Kicksdk.Realtime, chat_channels(), parse_connection(), parse_token(), required_origin(), retry_after_ms(), Chat, act() (+19 more)
-
-### Community 29 - "_call"
-Cohesion: 0.07
-Nodes (21): emote_url(), parse(), _call(), parse_categories(), parse_channels(), parse_done(), parse_kicks_leaderboard(), parse_livestream_stats() (+13 more)
-
-### Community 30 - "Backoff"
-Cohesion: 0.09
-Nodes (13): Backoff, _ms(), 0.2.0, Build, Dart (kicksdk) and the C ABI (kicksdk-ffi), Dispatch, For binding authors, Python (kicksdk-py) (+5 more)
-
-### Community 31 - "type_error"
-Cohesion: 0.14
-Nodes (22): categories_request(), channels_update_request(), chat_channels(), chat_send_request(), drops_claims_request(), id_list(), livestreams_page_request(), nothing() (+14 more)
-
-### Community 32 - "aio.py"
-Cohesion: 0.09
-Nodes (6): _by_status(), _failure(), _status_of(), KickError, Python (kicksdk-py), main()
-
-### Community 33 - "oauth.py"
+### Community 27 - "Python OAuth"
 Cohesion: 0.09
 Nodes (14): authorize_url(), _b64url(), code_request(), introspect_request(), new_pkce(), new_state(), parse_introspect(), parse_revoke() (+6 more)
 
-### Community 34 - "accept"
-Cohesion: 0.11
-Nodes (23): accept(), chat_message(), recv_json(), dropped(), second(), test_a_failed_refresh_keeps_the_connection_and_a_slow_one_does_not_block_pings(), script(), test_a_full_buffer_drops_the_oldest_and_says_so() (+15 more)
+### Community 28 - "JS Test Suite"
+Cohesion: 0.13
+Nodes (10): FIXTURES, here, WASM, FakeSocket, docs(), fixture(), body, dir (+2 more)
 
-### Community 35 - "dispatch.rs"
+### Community 29 - "Architecture & Kick Docs"
+Cohesion: 0.09
+Nodes (24): Centrifugo Backoff Escalation, Universal Dispatch Layer, kicksdk Architecture Specification, Multi-Language Bindings Architecture, Realtime State Machine Session, Request Builders and Response Parsers, Webhook Cryptographic Verification, Centrifugo WebSocket Protocol (+16 more)
+
+### Community 30 - "Python Content Parsing"
+Cohesion: 0.07
+Nodes (19): emote_url(), parse(), _call(), parse_categories(), parse_channels(), parse_done(), parse_kicks_leaderboard(), parse_livestream_stats() (+11 more)
+
+### Community 31 - "WASM Actions"
 Cohesion: 0.10
-Nodes (19): a_session_by_name(), a_session_that_panicked_is_refused_until_closed(), answer(), endpoints_refuse_unknown_keys(), errors_keep_kicks_status(), every_listed_function_is_dispatched(), FUNCTIONS, new_public_reads_by_name() (+11 more)
+Nodes (22): drops_update_claims_request(), emote_url(), error(), fail(), flag(), json_arg(), MAX_RETRY_AFTER_MS, MAX_SAFE (+14 more)
 
-### Community 36 - "Action"
+### Community 32 - "Realtime Session Actions"
 Cohesion: 0.15
 Nodes (11): Action, Close, Connected, Event, RefreshToken, Send, Subscribed, SubscribeFailed (+3 more)
 
-### Community 37 - "Request"
-Cohesion: 0.15
-Nodes (16): Request, _requests(), categories_request(), channels_by_ids_request(), channels_by_slugs_request(), kicks_leaderboard_request(), livestream_stats_request(), livestreams_page_request() (+8 more)
+### Community 33 - "Python Public API"
+Cohesion: 0.16
+Nodes (15): Request, _requests(), categories_request(), channels_by_ids_request(), channels_by_slugs_request(), kicks_leaderboard_request(), livestream_stats_request(), livestreams_page_request() (+7 more)
 
-### Community 38 - "call"
-Cohesion: 0.27
-Nodes (5): Args, call(), DispatchError, webhook_verify(), whole()
-
-### Community 40 - "kicksdk-wasm/src/lib.rs"
-Cohesion: 0.11
-Nodes (19): drops_update_claims_request(), emote_url(), error(), fail(), flag(), json_arg(), MAX_RETRY_AFTER_MS, MAX_SAFE (+11 more)
-
-### Community 41 - "index.js"
+### Community 35 - "Python Package Core"
 Cohesion: 0.10
-Nodes (12): guestId(), monotonicClock(), newPkce(), newState(), noop(), randomBytes(), REQUIRED_ORIGIN, sessionClock() (+4 more)
+Nodes (7): update_request(), claims_request(), parse_claims(), update_claims_request(), parse(), _redact_pairs(), _redact_url()
 
-### Community 42 - "package.json"
+### Community 36 - "Python Fake Socket Server"
+Cohesion: 0.13
+Nodes (21): accept(), chat_message(), close_4501(), close_4999_at_once(), connect_then_close_4501(), ping_then_close_3501(), recv_json(), dropped() (+13 more)
+
+### Community 37 - "WASM Listing Requests"
+Cohesion: 0.16
+Nodes (19): categories_request(), channels_update_request(), chat_channels(), drops_claims_request(), id_list(), livestreams_page_request(), nothing(), oauth_revoke_request() (+11 more)
+
+### Community 38 - "Python Chat Drops"
+Cohesion: 0.10
+Nodes (5): _by_status(), ChatDrop, _closed_by_socket(), _failure(), main()
+
+### Community 39 - "JS Package Manifest"
 Cohesion: 0.08
 Nodes (24): description, engines, node, exports, ./kicksdk_bg.wasm, files, keywords, license (+16 more)
 
-### Community 43 - "rewards.py"
+### Community 40 - "Python User Session"
+Cohesion: 0.13
+Nodes (6): apply(), refresh(), _now(), KickError, parse_token(), Session
+
+### Community 41 - "Release Workflow Steps"
+Cohesion: 0.14
+Nodes (25): steps, steps, steps, steps, steps, steps, steps, id (+17 more)
+
+### Community 42 - "Python Rewards"
 Cohesion: 0.11
 Nodes (12): accept_request(), create_request(), delete_request(), list_request(), parse_failures(), parse_redemptions(), parse_reward(), parse_rewards() (+4 more)
 
-### Community 44 - "Kick: what we know"
-Cohesion: 0.08
-Nodes (24): poll(), 1. The sources at a glance, 2. Authorization, 3. Public API (`https://api.kick.com`, `/public/v1` and `/public/v2`), 4.1 Event types, 4.2 Subscriptions, 4.3 Delivery, 4. Webhooks (+16 more)
+### Community 43 - "Realtime Session Options"
+Cohesion: 0.11
+Nodes (17): debug_hides_tokens(), DEFAULT_PING_MS, Pending, Connect, Refresh, Subscribe, PING_SECS, playback_urls_are_removed_at_any_depth() (+9 more)
 
-### Community 45 - "record-realtime.mjs"
-Cohesion: 0.15
-Nodes (23): Recording, anon(), anonChannel(), anonClose(), anonData(), anonFrame(), anonHttp(), anonHttpValue() (+15 more)
-
-### Community 46 - "mod.rs"
+### Community 44 - "Realtime Session Tests"
 Cohesion: 0.14
-Nodes (16): chat_channels(), chat_connection_request(), client_body(), Connection, Centrifugo, Other, Pusher, connection_request() (+8 more)
+Nodes (13): a_close_serializes_with_the_wait(), a_disconnect_push_closes_and_closed_reports_every_feed(), a_refused_refresh_closes(), a_repeated_unsub_with_nothing_between_closes_instead_of_looping(), a_short_token_is_refreshed_halfway(), a_subscribe_refused_for_now_closes_a_refused_one_for_good_does_not(), an_unsub_push_is_reported(), close_of() (+5 more)
 
-### Community 47 - "webhooks.rs"
-Cohesion: 0.09
-Nodes (14): a_documented_ban_and_a_permanent_one(), a_documented_chat_message(), a_documented_redemption(), a_timestamp_with_fractional_seconds_verifies_and_stays_put(), BODIES, bodies_verify_byte_for_byte_and_fresh(), DEFAULT_TOLERANCE_SECS, DOCS (+6 more)
-
-### Community 48 - "fixtures.rs"
-Cohesion: 0.17
-Nodes (17): a_missing_token_is_an_error_status(), channels_carry_subscriber_counts(), documented(), documented_livestreams_are_read(), documented_reads_are_read(), fixtures(), legacy_chat_payloads_parse(), livestreams_polls_are_read() (+9 more)
-
-### Community 49 - "tests/session.rs"
-Cohesion: 0.13
-Nodes (12): a_close_serializes_with_the_wait(), a_disconnect_push_closes_and_closed_reports_every_feed(), a_refused_refresh_closes(), a_repeated_unsub_with_nothing_between_closes_instead_of_looping(), a_short_token_is_refreshed_halfway(), a_subscribe_refused_for_now_closes_a_refused_one_for_good_does_not(), an_unsub_push_is_reported(), close_says_how_long_to_wait() (+4 more)
-
-### Community 50 - "uses"
+### Community 45 - "CI Build Workflow"
 Cohesion: 0.19
 Nodes (23): steps, ABI, CARGO_NET_OFFLINE, GLIBC, MIX_ENV, RUSTFLAGS, TOOL, steps (+15 more)
 
-### Community 51 - "oauth.rs"
-Cohesion: 0.13
-Nodes (12): debug_hides_the_user_token(), docs_fixtures(), fixture(), parse_revoke(), parse_user_token(), REDACTED, revoke_answers(), RFC_BYTES (+4 more)
+### Community 46 - "Realtime Recorder Tool"
+Cohesion: 0.15
+Nodes (21): anon(), anonChannel(), anonData(), anonFrame(), anonHttp(), anonHttpValue(), assets, BADGE_KEEP (+13 more)
 
-### Community 52 - "hook_test.dart"
-Cohesion: 0.10
-Nodes (12): ChecksumMismatch, body, main, Mirror, requests, server, sha, silent (+4 more)
+### Community 47 - "Python ChatFeed Loop"
+Cohesion: 0.14
+Nodes (4): ChatFeed, _describe(), _status_of(), test_leaving_the_block_never_hangs_on_a_busy_feed()
 
-### Community 53 - "realtime/session.rs"
-Cohesion: 0.11
-Nodes (11): debug_hides_tokens(), DEFAULT_PING_MS, PING_SECS, playback_urls_are_removed_at_any_depth(), redact_tokens(), retry_after_ms(), retryable(), SessionOptions (+3 more)
+### Community 48 - "WASM Webhook Verify"
+Cohesion: 0.16
+Nodes (12): body_bytes(), chat_send_request(), freshness(), header_pair(), machine_now(), oauth_pkce(), parse_webhook(), type_error() (+4 more)
 
-### Community 54 - "Scope"
+### Community 49 - "OAuth Scopes"
 Cohesion: 0.10
 Nodes (16): Introspection, Scope, AdsRead, AdsWrite, .ALL, ChannelRead, ChannelRewardsRead, ChannelRewardsWrite (+8 more)
 
-### Community 55 - "outputs"
+### Community 50 - "Moderation API"
+Cohesion: 0.23
+Nodes (16): at_most(), done_is_any_success(), not_blank(), parse_done(), queries_are_encoded(), query(), ban(), ban_request() (+8 more)
+
+### Community 51 - "Webhook Verification"
+Cohesion: 0.15
+Nodes (19): a_timestamp_with_fractional_seconds_verifies_and_stays_put(), bodies_verify_byte_for_byte_and_fresh(), Freshness, Skip, Within, Headers, headers_in_any_case_and_missing_ones_named(), is_ulid() (+11 more)
+
+### Community 52 - "Rust OAuth"
+Cohesion: 0.13
+Nodes (12): code_and_refresh_are_forms(), code_request(), introspect_answers(), introspect_is_a_bearer_post(), introspect_request(), parse_revoke(), REDACTED, refresh_request() (+4 more)
+
+### Community 53 - "Dart Hook Tests"
+Cohesion: 0.10
+Nodes (12): ChecksumMismatch, body, main, Mirror, requests, server, sha, silent (+4 more)
+
+### Community 54 - "Elixir User API Tests"
+Cohesion: 0.10
+Nodes (9): Kicksdk.Channels, update_request(), Kicksdk.Drops, parse_claims(), Kicksdk.Moderation, parse_done(), Kicksdk.UserApiTest, answer() (+1 more)
+
+### Community 55 - "Release Plan Outputs"
 Cohesion: 0.10
 Nodes (21): plan, crates, dry_run, ffi, hex, js, nif, npm (+13 more)
 
-### Community 56 - "index.d.ts"
-Cohesion: 0.11
-Nodes (9): ChatDrop, ChatEvent, ChatOptions, ChatSocket, ChatSocketConstructor, ChatState, init(), kick (+1 more)
+### Community 56 - "Python Website Bindings"
+Cohesion: 0.25
+Nodes (15): _request(), ban_request(), channel_request(), channel_user_request(), delete_message_request(), followed_request(), history_request(), me_request() (+7 more)
 
-### Community 57 - "webhooks.py"
-Cohesion: 0.14
-Nodes (8): _body(), parse(), _unix_secs(), verify(), parse_channel(), kicksdk (Python), Live API coverage, Dispatch, and the C ABI and Python sessions
-
-### Community 58 - "with"
+### Community 57 - "Python Fetch Followed"
 Cohesion: 0.10
 Nodes (20): with, args, command, elixir-version, if-no-files-found, manylinux, maturin-version, merge-multiple (+12 more)
 
-### Community 59 - "Session"
-Cohesion: 0.16
-Nodes (5): kicksdk (Dart and Flutter), Live API coverage, Session, The realtime session, Examples
+### Community 58 - "CI Matrix Settings"
+Cohesion: 0.13
+Nodes (11): connect_chat(), fetch_all_followed(), _fetch_all_followed(), _send(), parse_followed(), test_bad_options_are_refused(), test_fetch_all_followed_guards_and_errors(), test_fetch_all_followed_pages_and_dedupes() (+3 more)
 
-### Community 60 - "connectChat"
-Cohesion: 0.27
-Nodes (18): connectChat(), apply(), arm(), callback(), connect(), detach(), drop(), end() (+10 more)
+### Community 59 - "Binding READMEs"
+Cohesion: 0.14
+Nodes (16): kicksdk Dart and Flutter Binding Documentation, Dart Reconnect Backoff Strategy, Dart connectChat Driver, Dart fetchAllFollowed Helper, kicksdk Elixir Binding Documentation, Elixir Realtime Session State Machine, kicksdk-js JavaScript and TypeScript Binding Documentation, JavaScript connectChat Driver (+8 more)
 
-### Community 61 - "public_api_actions.rs"
-Cohesion: 0.20
-Nodes (9): ads(), channel_update(), chat(), drops(), Fixture, fixture(), moderation(), rewards() (+1 more)
+### Community 60 - "fake-kick cluster"
+Cohesion: 0.14
+Nodes (12): flush(), harness(), advance(), CHANNEL, CHAT_FEED, chatPush(), CHATROOM, CONNECTED (+4 more)
 
-### Community 62 - "Releasing"
-Cohesion: 0.11
-Nodes (13): Checks, Contributing, Releasing, When Kick changes, One-time setup, per registry, Platforms, Publishing the Dart package by hand, Re-running part of a release (+5 more)
+### Community 62 - "webhooks cluster"
+Cohesion: 0.12
+Nodes (10): BODIES, DEFAULT_TOLERANCE_SECS, DOCS, Emote, EmotePosition, ID, NAMES, rfc3339_as_unix_seconds() (+2 more)
 
-### Community 63 - "updates"
+### Community 63 - "dependabot cluster"
 Cohesion: 0.11
 Nodes (18): patterns, patterns, actions, cargo, mix, pip, pub, patterns (+10 more)
 
-### Community 64 - "hex"
+### Community 64 - "release cluster"
 Cohesion: 0.11
-Nodes (19): run, defaults, environment, if, name, needs, permissions, runs-on (+11 more)
+Nodes (19): with, if, name, needs, permissions, uses, with, with (+11 more)
 
-### Community 65 - "bindings/dart/pubspec.yaml"
+### Community 65 - "pubspec cluster"
 Cohesion: 0.11
 Nodes (17): dependencies, code_assets, crypto, ffi, hooks, description, dev_dependencies, lints (+9 more)
 
-### Community 66 - "_request"
-Cohesion: 0.27
-Nodes (13): _request(), ban_request(), channel_request(), channel_user_request(), delete_message_request(), history_request(), me_request(), pin_request() (+5 more)
+### Community 66 - "index cluster"
+Cohesion: 0.30
+Nodes (18): connectChat(), apply(), arm(), callback(), connect(), detach(), drop(), end() (+10 more)
 
-### Community 67 - "content.rs"
-Cohesion: 0.16
-Nodes (12): emote(), emote_token(), parse(), Part, Emote, Text, text(), Token (+4 more)
+### Community 67 - "content cluster"
+Cohesion: 0.21
+Nodes (17): broken_tokens_stay_text(), combines_runs_of_one_emote(), emote(), emote_token(), emote_url(), emote_urls_take_digits_only(), parse(), Part (+9 more)
 
-### Community 68 - "jobs"
+### Community 68 - "build cluster"
 Cohesion: 0.11
 Nodes (17): env, CARGO_TERM_COLOR, CROSS_TARGET_AARCH64_UNKNOWN_LINUX_GNU_IMAGE, CROSS_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_IMAGE, CROSS_TARGET_ARM_UNKNOWN_LINUX_GNUEABIHF_IMAGE, CROSS_TARGET_RISCV64GC_UNKNOWN_LINUX_GNU_IMAGE, CROSS_TARGET_X86_64_UNKNOWN_LINUX_GNU_IMAGE, CROSS_TARGET_X86_64_UNKNOWN_LINUX_MUSL_IMAGE (+9 more)
 
-### Community 69 - "build-js"
+### Community 69 - "release cluster"
 Cohesion: 0.11
-Nodes (18): if, name, needs, permissions, uses, with, if, name (+10 more)
+Nodes (18): run, defaults, environment, if, name, needs, runs-on, timeout-minutes (+10 more)
 
-### Community 70 - "Kick"
-Cohesion: 0.16
-Nodes (5): close_4501(), close_4999_at_once(), connect_then_close_4501(), Kick, ping_then_close_3501()
+### Community 70 - "session cluster"
+Cohesion: 0.15
+Nodes (16): session_connected(), session_deadline(), session_new(), session_open(), session_tick(), Kicksdk.Realtime.Session, connected?(), deadline() (+8 more)
 
-### Community 71 - "ads.rs"
+### Community 71 - "chat cluster"
 Cohesion: 0.21
-Nodes (13): AdBreak, AdBreakState, AdLimits, AdStatus, builds_the_three(), enroll_request(), MAX_BREAK_SECONDS, MIN_BREAK_SECONDS (+5 more)
+Nodes (13): body(), delete_request(), MAX_BYTES, MAX_CHARACTERS, parse_send(), reads_the_answer(), refuses_what_kick_would(), send_request() (+5 more)
 
-### Community 72 - "backoff.rs"
+### Community 72 - "backoff cluster"
 Cohesion: 0.26
 Nodes (9): Backoff, bounds_are_sane(), doubles_to_the_cap_and_resets(), jitter_spreads_within_the_delay(), spread(), TERMINAL_CAP, terminal_closes_wait_long_and_longer_until_reset(), terminal_waits_are_spread_upwards() (+1 more)
 
-### Community 73 - "env"
+### Community 73 - "ci cluster"
+Cohesion: 0.16
+Nodes (17): steps, steps, steps, steps, name, run, uses, with (+9 more)
+
+### Community 74 - "release cluster"
 Cohesion: 0.12
 Nodes (17): CARGO_REGISTRY_TOKEN, DRY_RUN, EVENT, GH_REPO, GH_TOKEN, HEX_API_KEY, MIX_ENV, NODE_AUTH_TOKEN (+9 more)
 
-### Community 74 - "Kicksdk.Realtime.Session"
-Cohesion: 0.17
-Nodes (14): Kicksdk.Realtime.Session, closed(), connected?(), deadline(), new(), open(), receive(), refresh() (+6 more)
+### Community 75 - "oauth cluster"
+Cohesion: 0.15
+Nodes (11): Kicksdk.OAuth, introspect_request(), new_pkce(), new_state(), parse_introspect(), parse_revoke(), parse_user_token(), pkce() (+3 more)
 
-### Community 75 - "local-socket.test.js"
+### Community 76 - "index cluster"
+Cohesion: 0.16
+Nodes (13): guestId(), init(), monotonicClock(), newPkce(), newState(), randomBytes(), REQUIRED_ORIGIN, sessionClock() (+5 more)
+
+### Community 77 - "local-kick cluster"
 Cohesion: 0.14
 Nodes (5): CONNECTED, localKick(), kick, harness(), RFC-6455
 
-### Community 76 - "__init__.py"
-Cohesion: 0.16
-Nodes (4): update_request(), parse(), _redact_pairs(), _redact_url()
+### Community 78 - "mod cluster"
+Cohesion: 0.29
+Nodes (9): chat_channels(), chat_connection_request(), client_body(), connection_request(), feeds_for_a_chat(), kick_origin(), requests_carry_kicks_origin(), REQUIRED_ORIGIN (+1 more)
 
-### Community 77 - "out"
-Cohesion: 0.18
-Nodes (7): connection_request(), now_ms(), oauth_code_request(), oauth_refresh_request(), out(), public_key_request(), Session
-
-### Community 78 - "contents"
-Cohesion: 0.13
-Nodes (16): if, name, needs, permissions, uses, permissions, build-wheels, packages (+8 more)
-
-### Community 79 - "chat.test.js"
-Cohesion: 0.20
-Nodes (11): flush(), harness(), advance(), CHANNEL, CHAT_FEED, chatPush(), CHATROOM, CONNECTED (+3 more)
-
-### Community 80 - "kicksdk"
-Cohesion: 0.13
-Nodes (14): oauth(), OAuth, Kick API compatibility: implemented in core and every binding (uncommitted), Building and testing, Dart / Flutter, Elixir, JavaScript, kicksdk (+6 more)
-
-### Community 81 - "moderation.rs"
-Cohesion: 0.35
-Nodes (11): at_most(), ban(), ban_request(), bans(), bans_timeouts_and_unbans(), body(), MAX_REASON, MAX_TIMEOUT_MINUTES (+3 more)
-
-### Community 82 - "freshness"
-Cohesion: 0.24
-Nodes (9): body_bytes(), freshness(), header_pair(), machine_now(), parse_webhook(), verified(), verify_webhook(), webhook_headers() (+1 more)
-
-### Community 83 - "run"
-Cohesion: 0.17
-Nodes (15): steps, steps, DEPS, PYTHON, RUSTDOCFLAGS, rust, steps, if (+7 more)
-
-### Community 84 - "Kicksdk.Realtime.Backoff"
+### Community 79 - "backoff cluster"
 Cohesion: 0.26
-Nodes (11): backoff_next(), Kicksdk.Realtime.Backoff, delay(), fields(), from(), new(), next_delay(), next_delay_for() (+3 more)
+Nodes (13): backoff_new(), backoff_next(), backoff_next_for(), backoff_reset(), Kicksdk.Realtime.Backoff, delay(), fields(), from() (+5 more)
 
-### Community 85 - "realtime.py"
+### Community 80 - "index.d cluster"
 Cohesion: 0.14
-Nodes (7): chat_channels(), chat_connection_request(), connection_request(), parse_connection(), retry_after_ms(), token_request(), 6.1 Centrifugo (since October 2026)
+Nodes (7): ChatDrop, ChatEvent, ChatOptions, ChatSocket, ChatSocketConstructor, ChatState, FetchAllFollowedOptions
 
-### Community 86 - "WebhookError"
-Cohesion: 0.19
-Nodes (11): headers_in_any_case_and_missing_ones_named(), is_ulid(), rfc3339_secs(), signed_headers_must_be_in_their_formats(), WebhookError, BadKey, MalformedHeader, MalformedSignature (+3 more)
+### Community 81 - "webhooks cluster"
+Cohesion: 0.23
+Nodes (4): _body(), parse(), _unix_secs(), verify()
 
-### Community 87 - "ffi"
+### Community 82 - "README cluster"
+Cohesion: 0.21
+Nodes (13): OAuth Documentation Fixtures Overview, OAuth Spec and Docs Example Payloads, OAuth Revocation 200 OK Response Payload, Public API Documentation Fixtures Overview, Public API Spec Payload Examples, Documentation Fixtures Root Documentation, Documentation-Derived API Fixtures, Webhook Documentation Fixtures Overview (+5 more)
+
+### Community 83 - "build cluster"
 Cohesion: 0.14
 Nodes (14): EXT, TARGET, env, if, name, runs-on, timeout-minutes, ffi (+6 more)
 
-### Community 88 - "jobs"
+### Community 84 - "ci cluster"
 Cohesion: 0.14
 Nodes (13): name, runs-on, timeout-minutes, concurrency, cancel-in-progress, group, env, CARGO_TERM_COLOR (+5 more)
 
-### Community 89 - "jobs"
+### Community 85 - "release cluster"
 Cohesion: 0.14
-Nodes (13): concurrency, cancel-in-progress, group, jobs, upload-ffi, name, permissions, if (+5 more)
+Nodes (13): concurrency, cancel-in-progress, group, jobs, npm, name, environment, if (+5 more)
 
-### Community 90 - "WebhookEvent"
+### Community 86 - "release cluster"
+Cohesion: 0.15
+Nodes (14): if, name, needs, permissions, uses, permissions, permissions, build-ffi (+6 more)
+
+### Community 87 - "build cluster"
+Cohesion: 0.17
+Nodes (4): Kicksdk.Native.Build, inputs(), __mix_recompile__?(), Kicksdk.NativeTest
+
+### Community 88 - "realtime cluster"
+Cohesion: 0.15
+Nodes (6): chat_channels(), chat_connection_request(), connection_request(), parse_connection(), retry_after_ms(), token_request()
+
+### Community 89 - "webhooks cluster"
 Cohesion: 0.15
 Nodes (13): Category, Reward, WebhookEvent, Banned, ChatMessage, Followed, KicksGifted, LivestreamMetadata (+5 more)
 
-### Community 91 - "dry_run"
+### Community 90 - "record-api.test cluster"
 Cohesion: 0.15
-Nodes (13): default, description, type, dry_run, only, default, description, required (+5 more)
+Nodes (5): before, FIXTURES, REAL, REAL_IDS, TOOL
 
-### Community 92 - "compilerOptions"
+### Community 91 - "tsconfig cluster"
 Cohesion: 0.17
 Nodes (11): compilerOptions, exactOptionalPropertyTypes, lib, module, moduleResolution, noEmit, skipLibCheck, strict (+3 more)
 
-### Community 93 - "0.3.0"
-Cohesion: 0.17
-Nodes (11): 0.1.0, 0.1.1, 0.3.0, Build, Changelog, Dart (kicksdk), Docs, JavaScript (kicksdk-js) (+3 more)
-
-### Community 94 - "Pkce"
+### Community 92 - "oauth cluster"
 Cohesion: 0.23
 Nodes (6): authorize_url(), authorize_url_is_the_documented_get(), debug_hides_the_verifier(), Pkce, pkce_matches_the_rfc(), .METHOD
 
-### Community 95 - "wheels-test"
+### Community 93 - "build cluster"
 Cohesion: 0.23
 Nodes (12): strategy, wheels-test, strategy, fail-fast, matrix, strategy, strategy, name (+4 more)
 
-### Community 97 - "ads.py"
+### Community 94 - "record-api cluster"
+Cohesion: 0.24
+Nodes (9): createAnonymizer(), anonBody(), anonExchange(), anonRequest(), anonSegment(), buildGuard(), guard(), value() (+1 more)
+
+### Community 95 - "ads cluster"
 Cohesion: 0.22
 Nodes (5): ad_break_request(), enroll_request(), parse_ad_break(), parse_status(), status_request()
 
-### Community 98 - "Shape"
+### Community 96 - "webhooks cluster"
 Cohesion: 0.18
 Nodes (10): Shape, Banned, Chat, Followed, Gifts, Kicks, Metadata, Redemption (+2 more)
 
-### Community 99 - "How kicksdk is built, and why"
-Cohesion: 0.18
-Nodes (10): Bindings, Fixtures are the contract, How kicksdk is built, and why, Lenient parsing, strict types, No I/O in the core, Official API recording, Precompiled, and from source, Requests and parsers (+2 more)
+### Community 97 - "lib cluster"
+Cohesion: 0.22
+Nodes (5): Backoff, number(), retry_after_ms(), subscribe_request(), uint()
 
-### Community 100 - "include"
+### Community 99 - "build cluster"
 Cohesion: 0.18
 Nodes (11): crate, cross, ext, glibc, libc, manylinux, ndk, os (+3 more)
 
-### Community 101 - "python"
+### Community 100 - "ci cluster"
+Cohesion: 0.18
+Nodes (11): defaults, if, name, runs-on, steps, timeout-minutes, run, defaults (+3 more)
+
+### Community 101 - "ci cluster"
+Cohesion: 0.18
+Nodes (11): DEPS, PYTHON, RUSTDOCFLAGS, rust, steps, if, name, runs-on (+3 more)
+
+### Community 102 - "ci cluster"
 Cohesion: 0.18
 Nodes (11): deps, python, python, include, if, name, runs-on, strategy (+3 more)
 
-### Community 102 - "Kicksdk.Native.Build"
-Cohesion: 0.22
-Nodes (3): Kicksdk.Native.Build, inputs(), __mix_recompile__?()
+### Community 103 - "release cluster"
+Cohesion: 0.18
+Nodes (11): default, description, type, dry_run, only, on, workflow_dispatch, default (+3 more)
 
-### Community 103 - "Kicksdk.Webhooks"
-Cohesion: 0.22
-Nodes (6): dirty?(), Kicksdk.Webhooks, freshness(), public_key(), verify(), Kicksdk.WebhooksTest
-
-### Community 104 - "compilerOptions"
+### Community 104 - "tsconfig.docs cluster"
 Cohesion: 0.20
 Nodes (9): compilerOptions, lib, module, moduleResolution, noEmit, skipLibCheck, strict, target (+1 more)
 
-### Community 105 - "drops.py"
+### Community 105 - "oauth cluster"
 Cohesion: 0.22
-Nodes (3): claims_request(), parse_claims(), update_claims_request()
+Nodes (7): debug_hides_the_user_token(), docs_fixtures(), fixture(), parse_user_token(), token_errors(), user_token_reads_numbers_either_way(), UserToken
 
-### Community 106 - "revoke_request"
+### Community 106 - "oauth cluster"
 Cohesion: 0.24
 Nodes (5): revoke_is_a_query(), revoke_request(), TokenTypeHint, AccessToken, RefreshToken
 
-### Community 107 - "elixir"
-Cohesion: 0.20
-Nodes (10): defaults, run, defaults, if, name, runs-on, timeout-minutes, elixir (+2 more)
+### Community 107 - "release-plan cluster"
+Cohesion: 0.38
+Nodes (9): builds_wheels(), dry_packages(), flag(), has(), needs_release(), needs_vendored(), publish(), release-plan.sh script (+1 more)
 
-### Community 108 - "record-api.test.mjs"
-Cohesion: 0.20
-Nodes (5): before, FIXTURES, REAL, REAL_IDS, TOOL
+### Community 108 - "185032_a690 cluster"
+Cohesion: 0.28
+Nodes (5): Disjoint File Ownership Subagent Pattern, Status Error Response Excerpt Propagation, v0.3.0 Breaking Changes, Unreleased Changes, Version 0.3.0 Release
 
-### Community 109 - "release-plan.sh"
-Cohesion: 0.36
-Nodes (8): builds_wheels(), dry_packages(), has(), needs_release(), needs_vendored(), publish(), release-plan.sh script, want
-
-### Community 110 - "kicksdk/chat.py"
+### Community 110 - "chat cluster"
 Cohesion: 0.25
 Nodes (3): delete_request(), parse_send(), send_request()
 
-### Community 111 - "moderation.py"
+### Community 111 - "moderation cluster"
 Cohesion: 0.28
 Nodes (3): ban_request(), timeout_request(), unban_request()
 
-### Community 112 - "QuickBackoff"
-Cohesion: 0.22
-Nodes (4): QuickBackoff, banned(), test_the_feed_says_while_it_waits_and_stops_waiting_with_the_block(), next_delay_for()
+### Community 112 - "webhooks cluster"
+Cohesion: 0.33
+Nodes (7): a_documented_ban_and_a_permanent_one(), a_documented_chat_message(), a_documented_redemption(), Person, person(), ReplyTo, who()
 
-### Community 114 - "uint"
-Cohesion: 0.28
-Nodes (4): Backoff, number(), retry_after_ms(), uint()
-
-### Community 115 - "with"
-Cohesion: 0.22
-Nodes (9): with, components, elixir-version, node-version, otp-version, persist-credentials, targets, tool (+1 more)
-
-### Community 116 - "plan"
+### Community 114 - "release-dry-run cluster"
 Cohesion: 0.22
 Nodes (9): plan, name, runs-on, steps, timeout-minutes, run, uses, with (+1 more)
 
-### Community 117 - "examples/dart/pubspec.yaml"
+### Community 115 - "README cluster"
+Cohesion: 0.22
+Nodes (8): Precompiled Binary Distribution and Fallback, kicksdk Overview, Content Parsing Module, Events Module, OAuth Module, Public API Module, Webhooks Module, Website API Module
+
+### Community 116 - "CHANGELOG cluster"
+Cohesion: 0.25
+Nodes (6): Backoff Jitter and Terminal Escalation, Version 0.1.0 Release, Version 0.1.1 Release, Version 0.2.0 Release, Webhook Freshness Verification, Realtime Feed Module
+
+### Community 117 - "pubspec cluster"
 Cohesion: 0.25
 Nodes (7): dependencies, kicksdk, environment, sdk, path, name, publish_to
 
-### Community 118 - "hex-package"
+### Community 118 - "build cluster"
 Cohesion: 0.25
 Nodes (8): run, defaults, if, name, runs-on, timeout-minutes, hex-package, working-directory
 
-### Community 119 - "vendored"
+### Community 119 - "build cluster"
 Cohesion: 0.25
 Nodes (8): CRATE, PKG, vendored, env, if, name, runs-on, timeout-minutes
 
-### Community 120 - "jobs"
+### Community 120 - "release-dry-run cluster"
 Cohesion: 0.25
 Nodes (7): concurrency, cancel-in-progress, group, jobs, name, permissions, contents
 
-### Community 121 - "npm"
-Cohesion: 0.25
-Nodes (8): npm, environment, if, name, needs, permissions, runs-on, timeout-minutes
-
-### Community 122 - "pypi"
-Cohesion: 0.25
-Nodes (8): pypi, environment, if, name, needs, permissions, runs-on, timeout-minutes
-
-### Community 123 - "Kicksdk.UserApiTest"
-Cohesion: 0.33
-Nodes (4): parse_done(), Kicksdk.UserApiTest, answer(), done()
-
-### Community 124 - "Kicksdk.MixProject"
+### Community 121 - "mix cluster"
 Cohesion: 0.38
 Nodes (4): Kicksdk.MixProject, deps(), package(), project()
 
-### Community 126 - "Freshness"
-Cohesion: 0.38
-Nodes (6): Freshness, Skip, Within, Headers, verify(), verify_pem()
-
-### Community 127 - "part"
+### Community 123 - "build cluster"
 Cohesion: 0.29
-Nodes (7): part, description, required, type, True, workflow_call, inputs
+Nodes (7): part, on, workflow_call, description, required, type, inputs
 
-### Community 128 - "js"
+### Community 124 - "release cluster"
 Cohesion: 0.29
-Nodes (7): js, if, name, runs-on, steps, timeout-minutes, working-directory
+Nodes (7): environment, if, name, needs, runs-on, timeout-minutes, crates
 
-### Community 129 - "lint"
+### Community 125 - "release cluster"
 Cohesion: 0.29
-Nodes (7): lint, if, name, runs-on, steps, timeout-minutes, name
+Nodes (7): pypi, environment, if, name, needs, runs-on, timeout-minutes
 
-### Community 130 - "build-ffi"
-Cohesion: 0.29
-Nodes (7): if, name, needs, permissions, uses, with, build-ffi
-
-### Community 131 - "release"
+### Community 126 - "release cluster"
 Cohesion: 0.29
 Nodes (7): release, if, name, needs, permissions, runs-on, timeout-minutes
 
-### Community 132 - "upload-nif"
+### Community 127 - "release cluster"
 Cohesion: 0.29
-Nodes (7): upload-nif, if, name, needs, permissions, runs-on, timeout-minutes
+Nodes (7): upload-ffi, if, name, needs, permissions, runs-on, timeout-minutes
 
-### Community 133 - "kicksdk"
+### Community 128 - "release cluster"
+Cohesion: 0.29
+Nodes (7): upload-nif, if, name, needs, runs-on, steps, timeout-minutes
+
+### Community 129 - "Cargo cluster"
 Cohesion: 0.33
 Nodes (6): kicksdk-py, kicksdk, kicksdk-example, kicksdk-ffi, kicksdk_nif, kicksdk-wasm
 
-### Community 134 - "Request"
-Cohesion: 0.40
-Nodes (5): code_and_refresh_are_forms(), code_request(), introspect_is_a_bearer_post(), introspect_request(), refresh_request()
+### Community 130 - "README cluster"
+Cohesion: 0.33
+Nodes (6): Dart Chat Example, Elixir Chat Example, JavaScript Chat Example, Python Chat Example, Rust Chat Example, Language Examples Overview
 
-### Community 135 - "sdist"
+### Community 131 - "build cluster"
 Cohesion: 0.33
 Nodes (6): sdist, if, name, runs-on, steps, timeout-minutes
 
-### Community 136 - "wheels"
+### Community 132 - "build cluster"
 Cohesion: 0.33
 Nodes (6): wheels, if, name, runs-on, steps, timeout-minutes
 
-### Community 137 - "consistency"
+### Community 133 - "ci cluster"
 Cohesion: 0.33
-Nodes (6): if, name, runs-on, steps, timeout-minutes, consistency
+Nodes (6): if, name, runs-on, steps, timeout-minutes, elixir
 
-### Community 138 - "dart"
-Cohesion: 0.33
-Nodes (6): if, name, runs-on, steps, timeout-minutes, dart
-
-### Community 139 - "vendored"
+### Community 134 - "ci cluster"
 Cohesion: 0.33
 Nodes (6): vendored, if, name, uses, with, part
 
-### Community 140 - "True"
+### Community 135 - "ci cluster"
 Cohesion: 0.33
-Nodes (6): branches, cron, True, pull_request, push, schedule
+Nodes (6): on, pull_request, push, schedule, branches, cron
 
-### Community 141 - "part"
+### Community 136 - "release cluster"
+Cohesion: 0.33
+Nodes (6): if, name, needs, permissions, uses, build-nif
+
+### Community 137 - "release-dry-run cluster"
 Cohesion: 0.33
 Nodes (6): name, needs, uses, with, ffi, part
 
-### Community 142 - "vendored"
+### Community 138 - "release cluster"
+Cohesion: 0.33
+Nodes (6): packages, if, name, needs, permissions, uses
+
+### Community 139 - "release cluster"
 Cohesion: 0.33
 Nodes (6): vendored, if, name, needs, permissions, uses
 
-### Community 145 - "Phase"
+### Community 140 - "CONTRIBUTING cluster"
+Cohesion: 0.40
+Nodes (4): API Table Zero-Gap Parity Verification, CI and Local Verification Suite, Fixture Anonymization Pipeline, Release and Checksum Process
+
+### Community 142 - "mod cluster"
+Cohesion: 0.40
+Nodes (4): Connection, Centrifugo, Other, Pusher
+
+### Community 143 - "session cluster"
 Cohesion: 0.40
 Nodes (5): Phase, Closing, Connected, Connecting, Idle
 
-### Community 146 - "Person"
-Cohesion: 0.50
-Nodes (4): Person, person(), ReplyTo, who()
-
-### Community 147 - "crates-package"
+### Community 144 - "build cluster"
 Cohesion: 0.40
 Nodes (5): if, name, runs-on, timeout-minutes, crates-package
 
-### Community 148 - "js"
+### Community 145 - "build cluster"
 Cohesion: 0.40
 Nodes (5): js, if, name, runs-on, timeout-minutes
 
-### Community 149 - "nif-tarballs"
+### Community 146 - "build cluster"
 Cohesion: 0.40
 Nodes (5): nif-tarballs, name, needs, runs-on, timeout-minutes
 
-### Community 150 - "pub-package"
+### Community 147 - "build cluster"
 Cohesion: 0.40
 Nodes (5): pub-package, if, name, runs-on, timeout-minutes
 
-### Community 151 - "js"
+### Community 148 - "ci cluster"
+Cohesion: 0.40
+Nodes (5): if, name, runs-on, timeout-minutes, consistency
+
+### Community 149 - "ci cluster"
+Cohesion: 0.40
+Nodes (5): js, if, name, runs-on, timeout-minutes
+
+### Community 150 - "ci cluster"
+Cohesion: 0.40
+Nodes (5): lint, if, name, runs-on, timeout-minutes
+
+### Community 151 - "release-dry-run cluster"
 Cohesion: 0.40
 Nodes (5): js, name, needs, uses, with
 
-### Community 152 - "nif"
+### Community 152 - "release-dry-run cluster"
 Cohesion: 0.40
 Nodes (5): nif, name, needs, uses, with
 
-### Community 153 - "packages"
+### Community 153 - "release-dry-run cluster"
 Cohesion: 0.40
 Nodes (5): packages, name, needs, uses, with
 
-### Community 154 - "vendored"
+### Community 154 - "release-dry-run cluster"
 Cohesion: 0.40
 Nodes (5): vendored, name, needs, uses, with
 
-### Community 155 - "wheels"
+### Community 155 - "release-dry-run cluster"
 Cohesion: 0.40
 Nodes (5): wheels, name, needs, uses, with
 
-### Community 156 - "True"
+### Community 156 - "release-dry-run cluster"
 Cohesion: 0.40
-Nodes (5): paths, cron, True, pull_request, schedule
+Nodes (5): on, pull_request, schedule, paths, cron
 
-### Community 157 - "Other"
+### Community 158 - "oauth cluster"
 Cohesion: 0.50
 Nodes (3): authorize_url_refuses_what_kick_would(), Other, scopes_round_trip()
 
-### Community 158 - "Pending"
-Cohesion: 0.50
-Nodes (4): Pending, Connect, Refresh, Subscribe
-
-### Community 159 - "env"
+### Community 159 - "release-dry-run cluster"
 Cohesion: 0.50
 Nodes (4): EVENT, REF_NAME, REF_TYPE, env
 
 ## Knowledge Gaps
-- **435 isolated node(s):** `Cargo`, `version`, `releases`, `assetName`, `args` (+430 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1486 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **470 isolated node(s):** `Cargo`, `version`, `releases`, `assetName`, `args` (+465 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1433 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **37 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Endpoints` connect `Endpoints` to `main.rs`, `kicksdk-nif/src/lib.rs`, `dispatch.rs`, `call`, `Request`, `ads.rs`, `kicksdk-wasm/src/lib.rs`, `revoke_request`, `drops.rs`, `http.rs`, `mod.rs`, `moderation.rs`, `rewards.rs`, `oauth.rs`, `to_endpoints`, `website.rs`, `public_api_actions.rs`, `Pkce`?**
-  _High betweenness centrality (0.039) - this node is a cross-community bridge._
+- **Why does `on` connect `release cluster` to `release cluster`, `Dispatch Layer`?**
+  _High betweenness centrality (0.083) - this node is a cross-community bridge._
 - **What connects `Cargo`, `version`, `releases` to the rest of the system?**
-  _435 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `api.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.014285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `connect_chat()` connect `ChatFeed` to `aio.py`, `QuickBackoff`, `kicksdk`, `test_aio.py`, `webhooks.py`, `0.3.0`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
-- **Should `kicksdk-nif/src/lib.rs` be split into smaller, more focused modules?**
-  _Cohesion score 0.08281756557618626 - nodes in this community are weakly interconnected._
-- **Why does `For binding authors` connect `Backoff` to `webhooks.py`, `realtime.py`, `connectChat`, `_call`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
-- **Should `build.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.028560250391236306 - nodes in this community are weakly interconnected._
+  _470 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Dart API Surface` be split into smaller, more focused modules?**
+  _Cohesion score 0.013888888888888888 - nodes in this community are weakly interconnected._
+- **Should `Elixir NIF Bridge` be split into smaller, more focused modules?**
+  _Cohesion score 0.07876370887337986 - nodes in this community are weakly interconnected._
+- **Should `Event Parsing` be split into smaller, more focused modules?**
+  _Cohesion score 0.043406593406593405 - nodes in this community are weakly interconnected._
+- **Should `C FFI Sessions` be split into smaller, more focused modules?**
+  _Cohesion score 0.06012176560121765 - nodes in this community are weakly interconnected._
+- **Should `Dart Native Build Hook` be split into smaller, more focused modules?**
+  _Cohesion score 0.02815829528158295 - nodes in this community are weakly interconnected._

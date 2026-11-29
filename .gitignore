@@ -30,7 +30,10 @@ site/
 # tokenade — legacy per-project embedding model cache (now global)
 .fastembed_cache/
 
-# Graphify rebuild state (published graph outputs remain tracked)
+# Graphify: graph.json and GRAPH_REPORT.md stay tracked; rebuild state,
+# per-machine cost log and the regenerable HTML views do not.
 /graphify-out/.*
 /graphify-out/cache/
 /graphify-out/manifest.json
+/graphify-out/cost.json
+/graphify-out/*.html
