@@ -93,6 +93,25 @@ pub struct WebsiteChannel {
     pub category: Option<String>,
     /// When the live stream began, as Kick writes it (`2026-09-23 22:02:09`, UTC), when live.
     pub started_at: Option<String>,
+    /// The live stream's spoken language by name (`Arabic`), when live.
+    pub language: Option<String>,
+    /// The same language as an ISO 639-1 code (`ar`), when live.
+    pub language_code: Option<String>,
+    /// The tags of the live stream's category (`["IRL", "Casual"]`), when
+    /// live. Not the stream's own `tags`: those were empty in every recording.
+    pub category_tags: Vec<String>,
+    /// The owner's instagram link or handle as typed, if set.
+    pub instagram: Option<String>,
+    /// The owner's twitter link or handle as typed, if set.
+    pub twitter: Option<String>,
+    /// The owner's youtube link or handle as typed, if set.
+    pub youtube: Option<String>,
+    /// The owner's discord link or handle as typed, if set.
+    pub discord: Option<String>,
+    /// The owner's tiktok link or handle as typed, if set.
+    pub tiktok: Option<String>,
+    /// The owner's facebook link or handle as typed, if set.
+    pub facebook: Option<String>,
 }
 
 impl std::fmt::Debug for WebsiteChannel {
@@ -117,6 +136,15 @@ impl std::fmt::Debug for WebsiteChannel {
             thumbnail_url,
             category,
             started_at,
+            language,
+            language_code,
+            category_tags,
+            instagram,
+            twitter,
+            youtube,
+            discord,
+            tiktok,
+            facebook,
         } = self;
         f.debug_struct("WebsiteChannel")
             .field("id", id)
@@ -137,6 +165,15 @@ impl std::fmt::Debug for WebsiteChannel {
             .field("thumbnail_url", thumbnail_url)
             .field("category", category)
             .field("started_at", started_at)
+            .field("language", language)
+            .field("language_code", language_code)
+            .field("category_tags", category_tags)
+            .field("instagram", instagram)
+            .field("twitter", twitter)
+            .field("youtube", youtube)
+            .field("discord", discord)
+            .field("tiktok", tiktok)
+            .field("facebook", facebook)
             .finish()
     }
 }
@@ -161,6 +198,8 @@ pub fn parse_channel(status: u16, body: &str) -> Result<WebsiteChannel, Error> {
         })
         .collect();
     subscriber_badges.sort_by_key(|b| b.months);
+    // Kick sends an unset link as "" (older recordings: `{}`): both mean none.
+    let social = |key: &str| get(&v, "user").and_then(|u| string(u, key)).filter(|s| !s.is_empty());
     Ok(WebsiteChannel {
         id: ChannelId(uint(&v, "id").ok_or_else(|| Error::shape("no channel `id`"))?),
         user_id: uint(&v, "user_id").map(UserId),
@@ -180,6 +219,20 @@ pub fn parse_channel(status: u16, body: &str) -> Result<WebsiteChannel, Error> {
         thumbnail_url: livestream.and_then(|l| get(l, "thumbnail")).and_then(|t| string(t, "url")),
         category: livestream.and_then(|l| array(l, "categories").first().and_then(|c| string(c, "name"))),
         started_at: livestream.and_then(|l| string(l, "start_time")),
+        language: livestream.and_then(|l| string(l, "language")),
+        language_code: livestream.and_then(|l| string(l, "lang_iso")),
+        category_tags: livestream
+            .and_then(|l| array(l, "categories").first().map(|c| array(c, "tags")))
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|t| t.as_str().map(str::to_owned))
+            .collect(),
+        instagram: social("instagram"),
+        twitter: social("twitter"),
+        youtube: social("youtube"),
+        discord: social("discord"),
+        tiktok: social("tiktok"),
+        facebook: social("facebook"),
     })
 }
 
@@ -616,6 +669,52 @@ pub fn parse_emotes(status: u16, body: &str) -> Result<Vec<EmoteSet>, Error> {
             Some(EmoteSet { id, name, emotes })
         })
         .collect())
+}
+
+/// One card under a channel's About (`Donate`, `Instagram`, `Rules`), as [`parse_channel_links`] returns it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct ChannelLink {
+    /// Kick's id for the card.
+    pub id: u64,
+    /// Its title; often empty (`None`).
+    pub title: Option<String>,
+    /// Its text, possibly long and multi-line.
+    pub description: Option<String>,
+    /// Where it points; `None` when empty.
+    pub link: Option<String>,
+    /// Its image (`image.url`); `None` when missing or null.
+    pub image_url: Option<String>,
+    /// Its position: ascending.
+    pub order: i64,
+}
+
+/// A channel's link cards (`GET /api/v2/channels/<slug>/links`, no session).
+/// **404** when the channel is unknown.
+pub fn channel_links_request(endpoints: &Endpoints, slug: &str) -> Result<Request, Error> {
+    Ok(Request::new(Method::Get, v2(endpoints, &format!("/channels/{}/links", segment("slug", slug)?))))
+}
+
+/// Reads a [`channel_links_request`] answer, by `order` ascending (ties keep Kick's order).
+pub fn parse_channel_links(status: u16, body: &str) -> Result<Vec<ChannelLink>, Error> {
+    let v = http::json(status, body)?;
+    let items = v.as_array().ok_or_else(|| Error::shape("not an array of links"))?;
+    let text = |l: &Value, key: &str| string(l, key).filter(|s| !s.is_empty());
+    let mut links: Vec<ChannelLink> = items
+        .iter()
+        .filter_map(|l| {
+            Some(ChannelLink {
+                id: uint(l, "id")?,
+                title: text(l, "title"),
+                description: text(l, "description"),
+                link: text(l, "link"),
+                image_url: get(l, "image").and_then(|i| text(i, "url")),
+                order: int(l, "order").unwrap_or(0),
+            })
+        })
+        .collect();
+    links.sort_by_key(|l| l.order);
+    Ok(links)
 }
 
 /// Reads a [`followed_request`] answer.

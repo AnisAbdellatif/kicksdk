@@ -800,6 +800,13 @@ abstract final class Website {
       _req('website.emotes_request', {'channel_slug': channelSlug}, endpoints);
   static List<Json> parseEmotes(int status, String body) =>
       _parse<List>('website.parse_emotes', status, body).cast<Json>();
+
+  /// A channel's link cards (`GET /api/v2/channels/<slug>/links`, no session), by `order`:
+  /// `[{id, title, description, link, image_url, order}]`, empty text as null.
+  static KickRequest channelLinksRequest(String slug, {Map<String, String>? endpoints}) =>
+      _req('website.channel_links_request', {'slug': slug}, endpoints);
+  static List<Json> parseChannelLinks(int status, String body) =>
+      _parse<List>('website.parse_channel_links', status, body).cast<Json>();
   static KickRequest searchRequest(String query, {Map<String, String>? endpoints}) =>
       _req('website.search_request', {'query': query}, endpoints);
   static List<Json> parseSearch(int status, String body) =>

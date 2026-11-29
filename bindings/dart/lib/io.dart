@@ -516,6 +516,22 @@ Future<List<Json>> fetchEmotes(
   }
 }
 
+/// Fetches a channel's link cards (no session): `[{id, title, description, link, image_url, order}]` by `order`.
+Future<List<Json>> fetchChannelLinks(
+  String slug, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(client, Website.channelLinksRequest(slug, endpoints: endpoints), timeout);
+    return Website.parseChannelLinks(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
 /// Fetches a channel by slug (`Website.parseChannel`'s map: chatroom id, live card, bio, ...). No session.
 Future<Json> fetchChannel(
   String slug, {

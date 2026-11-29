@@ -154,6 +154,14 @@ def parse_emotes(status: int, body: str) -> list[dict]:
     return _call("website.parse_emotes", status=status, body=body)
 
 
+def channel_links_request(slug: str, endpoints: E = None) -> Request:
+    return _request("website.channel_links_request", slug=slug, endpoints=endpoints)
+
+
+def parse_channel_links(status: int, body: str) -> list[dict]:
+    return _call("website.parse_channel_links", status=status, body=body)
+
+
 def search_request(query: str, endpoints: E = None) -> Request:
     return _request("website.search_request", query=query, endpoints=endpoints)
 

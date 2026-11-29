@@ -235,6 +235,16 @@ defmodule Kicksdk.Website do
   def parse_emotes(status, body),
     do: Kicksdk.call("website.parse_emotes", %{status: status, body: body})
 
+  @doc "A channel's link cards (`GET /api/v2/channels/<slug>/links`, no session)."
+  @spec channel_links_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def channel_links_request(slug, endpoints \\ nil),
+    do: Kicksdk.call_request("website.channel_links_request", %{slug: slug}, endpoints)
+
+  @doc "Reads a channel links answer, by `order` ascending."
+  @spec parse_channel_links(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_channel_links(status, body),
+    do: Kicksdk.call("website.parse_channel_links", %{status: status, body: body})
+
   @doc "Reads a followed channels answer."
   @spec parse_followed(integer(), binary()) :: Kicksdk.result(map())
   def parse_followed(status, body),

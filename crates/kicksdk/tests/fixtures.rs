@@ -169,6 +169,12 @@ fn website_channels_give_the_chatroom() {
         // A live channel carries its stream's card; an offline one does not.
         assert_eq!(c.live, c.thumbnail_url.is_some() && c.started_at.is_some() && c.category.is_some());
         assert!(c.bio.is_some() || c.bio.is_none());
+        // The stream's language rides with its card; verified is on the channel.
+        assert_eq!(c.live, c.language.is_some() && c.language_code.is_some());
+        assert!(c.verified.is_some(), "{}", path.display());
+        if c.live {
+            assert!(!c.category_tags.is_empty(), "{}", path.display());
+        }
     }
 }
 
@@ -196,6 +202,42 @@ fn session_user_is_read() {
         assert!(!u.username.is_empty() && u.id.is_some(), "{}", path.display());
         assert!(u.channel_slug.is_some() && u.channel_id.is_some());
     }
+}
+
+#[test]
+fn channel_socials_and_links_are_read() {
+    let files = named("website", "0011-channel");
+    assert_eq!(files.len(), 1);
+    let (status, body) = response(&files[0]);
+    let c = website::parse_channel(status, &body).unwrap();
+    // Kick sends an unset social as "": none, never Some("").
+    assert!(c.instagram.is_some() && c.youtube.is_some() && c.discord.is_some() && c.tiktok.is_some());
+    assert!(c.twitter.is_none() && c.facebook.is_none());
+    // The 2026-09 recordings carry them too (anonymized to handle-N).
+    for path in fixtures("v2") {
+        let (status, body) = response(&path);
+        assert!(website::parse_channel(status, &body).unwrap().facebook.is_some(), "{}", path.display());
+    }
+
+    let files = named("website", "channel-links.json");
+    assert_eq!(files.len(), 1);
+    let (status, body) = response(&files[0]);
+    let links = website::parse_channel_links(status, &body).unwrap();
+    assert_eq!(links.iter().map(|l| l.order).collect::<Vec<_>>(), [0, 1, 2]);
+    assert!(links[0].title.is_none() && links[0].description.is_some() && links[0].image_url.is_some());
+    assert!(links[1].description.is_none(), "an empty description is none");
+    assert!(links[2].link.is_none() && links[2].image_url.is_none(), "empty link, no image");
+
+    let missing = named("website", "links-missing");
+    let (status, body) = response(&missing[0]);
+    assert!(matches!(
+        website::parse_channel_links(status, &body),
+        Err(kicksdk::http::Error::Status { status: 404, .. })
+    ));
+    // Out of order input is sorted, ties kept.
+    let body = r#"[{"id":1,"order":2},{"id":2,"order":1},{"id":3,"order":1}]"#;
+    let ids: Vec<u64> = website::parse_channel_links(200, body).unwrap().iter().map(|l| l.id).collect();
+    assert_eq!(ids, [2, 3, 1]);
 }
 
 #[test]

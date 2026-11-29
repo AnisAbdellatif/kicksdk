@@ -423,10 +423,20 @@ failure is a gap, never a zero.
 - `followers_count` came as a **number in one recording and a string in
   another**: parse both. *(recording)*
 - The channel id is repeated as `chatroom.chatable_id`. *(recording)*
+- `livestream` also carries `language` (name) and `lang_iso` (code), and
+  `categories[0].tags` (strings, e.g. `["IRL", "Casual"]`); `verified` is
+  a top-level boolean. The stream's own `livestream.tags` was `[]` in every
+  recording, including a 32-stream sweep on 2026-11-29: shape unknown, not
+  parsed. *(recording)*
 - The response carries a **`playback_url` with a signed token**: the
   stream's HLS master playlist (Viewmux plays it). kicksdk passes it on for
   players; treat it as a credential, never log or store it, and redact it in
   recordings.
+- `user` also carries the owner's socials as strings: `instagram`,
+  `twitter`, `youtube`, `discord`, `tiktok`, `facebook`. An unset one is
+  **`""`**, not null (seen 2026-11-29: four set, `twitter` and `facebook`
+  empty); kicksdk reads `""` as none. The 2026-09 recordings carry the same
+  six keys. *(recording)*
 - **Answers from a datacenter IP**: production has read followers from the
   VPS every 15 minutes since 2026-09-24 with no failed reading. *(production)*
 - By slug, so a rename makes it 404 until the new slug is known.
@@ -462,6 +472,7 @@ What BetterChat and KickPlus use against the live site. *(client, 2026-10)*
 | `GET kick.com/api/v2/channels/followed[?cursor=N]` | Session (401 without) | Pages of 5, live first: `{channels: [{channel_id, channel_slug, user_username, is_live, viewer_count, session_title, category_name, profile_picture}], nextCursor}`; recorded 2026-11-29 (`fixtures/website/`); `nextCursor` is an offset, `session_title` null when offline |
 | `GET kick.com/api/search?searched_word=Q` | None | Up to 20 channels: `{channels: [{id, user_id, slug, isLive, followers_count, verified, playback_url, user: {username, profilePic}}], categories, livestreams}`; 400 `Please enter at least 3 characters` for shorter queries; `playback_url` is signed; recorded 2026-11-29 (`fixtures/website/`) |
 | `GET kick.com/api/v2/channels/<slug>/chatroom` | None | Chat rules: `{id (chatroom id), slow_mode: {enabled, message_interval}, subscribers_mode: {enabled}, followers_mode: {enabled, min_duration}, emotes_mode: {enabled}, account_age: {enabled, min_duration}, pinned_message, show_quick_emotes, show_banners, gifts_enabled, gifts_week_enabled, gifts_month_enabled}` (the last five `{enabled}`). Units inferred: `message_interval` seconds, `min_duration` minutes (43830 seen for account age: exactly 1/12 of 365.25 days). **404** `Channel not found.` for an unknown slug; recorded 2026-11-29 (`fixtures/website/`) |
+| `GET kick.com/api/v2/channels/<slug>/links` | None | The cards under a channel's About (Donate, Instagram, Rules): a JSON array of `{id, channel_id, title, description, link, image: {url}, order, created_at, updated_at}`. Seen 2026-11-29 (`fixtures/website/`): `title` is `""` on every card, `description` may be long and multi-line or `""`, `link` may be `""`, `image` may be missing, `order` counts from 0. kicksdk drops the empty strings and sorts by `order`. **404** `Channel not found.` for an unknown slug. `website::channel_links_request` |
 | `GET web.kick.com/api/v1/channels/<channel id>/thumbnail.jpeg?height=N` | None | The live preview JPEG (N = 160, 360, 480, 720, 1080), what kick.com's own cards use (`featured-livestreams` lists it as `thumbnail.src`). The `livestream.thumbnail.url` of the channel answer (`stream.kick.com/thumbnails/livestream/<id>/thumb0/...`) answered 403 to a plain client on 2026-11-29, also with a Referer. `website::thumbnail_url` |
 | `GET kick.com/emotes/<slug>` | None | A channel's emote sets (not under `/api`): `[{id, user_id, slug, user: {username, …}, emotes: [{id, channel_id, name, subscribers_only}]}, {name: "Global", id: "Global", emotes}, {name: "Emojis", id: "Emoji", emotes}]`; the channel set is absent for a channel with no emotes of its own. Recorded 2026-11-29 (`fixtures/website/`) |
 | `GET kick.com/current-viewers?ids[]=<livestream id>&…` | None | `[{livestream_id, viewers, show_view_count}]` by **livestream id** (not channel id); unknown or ended streams are left out; 1 to 10 ids, 422 `This field is required [ids].` with none and `This field may not have more than 10 items [ids].` above 10; `ids%5B%5D=` works too; recorded 2026-11-29 (`fixtures/website/`) |

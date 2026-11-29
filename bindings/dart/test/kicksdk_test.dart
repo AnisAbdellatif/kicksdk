@@ -95,6 +95,23 @@ void main() {
     expect(() => Website.followRequest('sess', '..'), throwsA(isA<KickException>()));
   });
 
+  test('website channel socials and links parse', () {
+    final (cs, cb) = response(files('website', '0011-channel').single);
+    final c = Website.parseChannel(cs, cb);
+    expect(c['instagram'], isA<String>());
+    expect(c['twitter'], isNull);
+    expect(c['facebook'], isNull);
+    expect(Website.channelLinksRequest('abc').url.toString(), 'https://kick.com/api/v2/channels/abc/links');
+    final (ls, lb) = response(files('website', 'channel-links.json').single);
+    final links = Website.parseChannelLinks(ls, lb);
+    expect(links.map((l) => l['order']), [0, 1, 2]);
+    expect(links[0]['title'], isNull);
+    expect(links[2]['link'], isNull);
+    expect(links[2]['image_url'], isNull);
+    final (ms, mb) = response(files('website', 'links-missing').single);
+    expect(() => Website.parseChannelLinks(ms, mb), throwsA(isA<KickException>()));
+  });
+
   test('website search parses', () {
     for (final f in files('website', 'search')) {
       final (s, b) = response(f);
@@ -125,6 +142,7 @@ void main() {
     for (final f in files('v2')) {
       final (s, b) = response(f);
       expect(Website.parseChannel(s, b)['chatroom_id'], greaterThan(0));
+      expect(Website.parseChannel(s, b), containsPair('verified', isA<bool>()));
     }
     for (final f in files('public_api', 'livestreams-poll')) {
       final (s, b) = response(f);

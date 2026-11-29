@@ -630,6 +630,11 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_emotes(s, b))
         }
+        "website.channel_links_request" => ok(website::channel_links_request(&a.endpoints()?, a.str("slug")?)),
+        "website.parse_channel_links" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_channel_links(s, b))
+        }
         "hls.parse_master" => ok(Ok(crate::hls::parse_master(a.str("base")?, a.str("playlist")?))),
         "hls.rewrite_prefetch" => ok(Ok(crate::hls::rewrite_prefetch(a.str("base")?, a.str("playlist")?))),
         "website.search_request" => ok(website::search_request(&a.endpoints()?, a.str("query")?)),
@@ -954,6 +959,8 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_followed",
     "website.user_request",
     "website.parse_user",
+    "website.channel_links_request",
+    "website.parse_channel_links",
     "hls.parse_master",
     "hls.rewrite_prefetch",
     "website.thumbnail_url",

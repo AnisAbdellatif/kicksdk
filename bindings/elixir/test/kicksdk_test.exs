@@ -84,6 +84,24 @@ defmodule KicksdkTest do
     end
   end
 
+  test "website channel socials and links" do
+    [path] = files("website", "0011-channel")
+    {status, body} = response(path)
+    assert {:ok, %{"instagram" => ig, "twitter" => nil, "facebook" => nil}} = Website.parse_channel(status, body)
+    assert is_binary(ig)
+
+    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/links"}} = Website.channel_links_request("abc")
+
+    [path] = files("website", "channel-links.json")
+    {status, body} = response(path)
+    assert {:ok, [%{"title" => nil, "order" => 0}, %{"order" => 1}, %{"link" => nil, "order" => 2}]} =
+             Website.parse_channel_links(status, body)
+
+    [path] = files("website", "links-missing")
+    {status, body} = response(path)
+    assert {:error, {:status, 404, _}} = Website.parse_channel_links(status, body)
+  end
+
   test "website channels give the chatroom and followers" do
     for path <- files("v2") do
       {status, body} = response(path)

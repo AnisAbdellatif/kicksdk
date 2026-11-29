@@ -1138,6 +1138,18 @@ pub fn parse_emotes(status: Num, body: &str) -> Result<JsValue, JsValue> {
     result(website::parse_emotes(http_status(&status)?, body))
 }
 
+/// A channel's link cards (no session).
+#[wasm_bindgen(js_name = channelLinksRequest, unchecked_return_type = "HttpRequest")]
+pub fn channel_links_request(slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::channel_links_request(&to_endpoints(endpoints)?, slug))
+}
+
+/// Reads a channel links answer.
+#[wasm_bindgen(js_name = parseChannelLinks)]
+pub fn parse_channel_links(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_channel_links(http_status(&status)?, body))
+}
+
 /// Channel search by name; needs no session.
 #[wasm_bindgen(js_name = searchRequest, unchecked_return_type = "HttpRequest")]
 pub fn search_request(query: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {

@@ -149,6 +149,26 @@ test('parseContent takes combine as a boolean, never coerced', () => {
   assert.ok(Array.isArray(sdk.parseContent('a', false)));
 });
 
+test('website channel socials and links', () => {
+  const answer = (part) => {
+    const dir = path.join(FIXTURES, 'website');
+    const name = readdirSync(dir).find((f) => f.includes(part));
+    return JSON.parse(readFileSync(path.join(dir, name), 'utf8')).response;
+  };
+  const ch = answer('0011-channel');
+  const c = sdk.parseChannel(ch.status, ch.body);
+  assert.ok(c.instagram && c.tiktok);
+  assert.equal(c.twitter, null);
+  assert.equal(sdk.channelLinksRequest('abc').url, 'https://kick.com/api/v2/channels/abc/links');
+  const l = answer('channel-links.json');
+  const links = sdk.parseChannelLinks(l.status, l.body);
+  assert.deepEqual(links.map((x) => x.order), [0, 1, 2]);
+  assert.equal(links[0].title, null);
+  assert.equal(links[2].link, null);
+  const m = answer('links-missing');
+  assert.throws(() => sdk.parseChannelLinks(m.status, m.body), (e) => e.status === 404);
+});
+
 test('website followedRequest and sessionRequest', () => {
   const r = sdk.followedRequest('sess', 2);
   assert.equal(r.url, 'https://kick.com/api/v2/channels/followed?cursor=2');

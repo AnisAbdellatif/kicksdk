@@ -88,6 +88,21 @@ def test_parsers_read_the_recordings() -> None:
     assert page["data"][0]["slug"] == "streamer-123" and page["next_cursor"]
 
 
+def test_channel_socials_and_links() -> None:
+    (p,) = files("website", "0011-channel")
+    c = website.parse_channel(*response(p))
+    assert c["instagram"] and c["tiktok"] and c["twitter"] is None and c["facebook"] is None
+    assert website.channel_links_request("abc").url == "https://kick.com/api/v2/channels/abc/links"
+    (p,) = files("website", "channel-links.json")
+    links = website.parse_channel_links(*response(p))
+    assert [x["order"] for x in links] == [0, 1, 2]
+    assert links[0]["title"] is None and links[0]["image_url"] and links[2]["link"] is None
+    (p,) = files("website", "links-missing")
+    with pytest.raises(KickError) as e:
+        website.parse_channel_links(*response(p))
+    assert e.value.status == 404
+
+
 def test_webhook_signatures() -> None:
     d = FIXTURES / "signing"
     pem, body = (d / "test-public-key.pem").read_text(encoding="utf-8"), (d / "body.json").read_text(encoding="utf-8")

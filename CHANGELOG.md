@@ -1,4 +1,9 @@
 # Changelog
+## Unreleased
+### Website API
+- `WebsiteChannel` gains `language` (`Arabic`), `language_code` (`ar`) and `category_tags` (the live stream's first category's tags), all only while live. `verified` was already there. The stream's own `tags` are not read: they were empty in every recording, so their shape is unknown. Recorded 2026-09-24, re-checked 2026-11-29.
+- `WebsiteChannel` gains `instagram`, `twitter`, `youtube`, `discord`, `tiktok` and `facebook` (the owner's socials as typed; Kick's `""` for an unset one reads as none). Recorded 2026-11-29.
+- `website::channel_links_request` and `website::parse_channel_links` (`GET /api/v2/channels/<slug>/links`, no session): `ChannelLink` {`id`, `title`, `description`, `link`, `image_url`, `order`}, empty strings as none, sorted by `order`. `fetchChannelLinks` helper in Dart (io). Recorded 2026-11-29.
 ## 0.4.0-beta.3
 ### Website API
 - `website::user_request` and `website::parse_user` (`GET /api/v1/user`, with the viewer's session): `SessionUser` {`id`, `username`, `channel_slug`, `channel_id`, `profile_picture`}. Kick's answer also carries the email, birthdate and linked-account ids; none are passed on. Recorded 2026-11-29.

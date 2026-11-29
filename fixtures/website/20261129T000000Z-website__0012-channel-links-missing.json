@@ -1,0 +1,13 @@
+{
+  "elapsed_ms": 0,
+  "kind": "http",
+  "recorded_at": "2026-11-29T00:00:00.000Z",
+  "request": {
+    "method": "GET",
+    "url": "https://kick.com/seg-1/v2/channels/user0002/links"
+  },
+  "response": {
+    "body": "{\"error\":\"str-1\",\"message\":\"Channel not found.\",\"status\":404}",
+    "status": 404
+  }
+}
