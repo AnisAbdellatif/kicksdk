@@ -85,6 +85,19 @@ for c in website.parse_search(res.status_code, res.text):
     print(c["slug"], c["username"], c["live"], c["followers_count"])
 ```
 
+## Chat rules
+`kicksdk.website.chatroom_settings_request(slug)` reads a channel's chat rules
+(no login): slow mode in seconds, followers-only and minimum account age in
+minutes (`None` when off), subscribers- and emotes-only. Unofficial, so it can
+change.
+
+```py
+req = website.chatroom_settings_request("xqc")
+res = httpx.request(req.method, req.url, headers=req.headers)
+s = website.parse_chatroom_settings(res.status_code, res.text)
+print(s["chatroom_id"], s["slow_mode"], s["followers_only"], s["account_age"])
+```
+
 Wheels are built for Linux, macOS and Windows (CPython 3.9+, one abi3 wheel
 per platform). Anywhere else pip builds from the source distribution, which
 needs a Rust toolchain.

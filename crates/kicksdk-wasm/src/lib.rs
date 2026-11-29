@@ -323,6 +323,15 @@ export interface SearchChannel {
   verified: boolean;
   profile_pic: string | null;
 }
+
+export interface ChatroomSettings {
+  chatroom_id: number;
+  slow_mode: number | null;
+  subscribers_only: boolean;
+  followers_only: number | null;
+  emotes_only: boolean;
+  account_age: number | null;
+}
 "#;
 
 #[wasm_bindgen]
@@ -1059,6 +1068,18 @@ pub fn search_request(query: &str, endpoints: Option<EndpointsArg>) -> Result<Js
 #[wasm_bindgen(js_name = parseSearch, unchecked_return_type = "SearchChannel[]")]
 pub fn parse_search(status: Num, body: &str) -> Result<JsValue, JsValue> {
     result(website::parse_search(http_status(&status)?, body))
+}
+
+/// A channel's chat rules; needs no session.
+#[wasm_bindgen(js_name = chatroomSettingsRequest, unchecked_return_type = "HttpRequest")]
+pub fn chatroom_settings_request(slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::chatroom_settings_request(&to_endpoints(endpoints)?, slug))
+}
+
+/// Reads a channel's chat rules.
+#[wasm_bindgen(js_name = parseChatroomSettings, unchecked_return_type = "ChatroomSettings")]
+pub fn parse_chatroom_settings(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_chatroom_settings(http_status(&status)?, body))
 }
 
 /// A generic request to any kick.com website endpoint with the session.

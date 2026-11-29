@@ -173,6 +173,19 @@ for (const c of kick.parseSearch(res.status, await res.text())) {
 }
 ```
 
+## Chat rules
+
+`chatroomSettingsRequest` reads a channel's chat rules (no login): slow mode
+in seconds, followers-only and minimum account age in minutes (`null` when
+off), subscribers- and emotes-only. Unofficial, so it can change.
+
+```js
+const req = kick.chatroomSettingsRequest('xqc');
+const res = await fetch(req.url, { method: req.method, headers: Object.fromEntries(req.headers) });
+const s = kick.parseChatroomSettings(res.status, await res.text());
+console.log(s.chatroom_id, s.slow_mode, s.followers_only, s.account_age);
+```
+
 See the repository's `docs/KICK.md` for everything known about Kick, with
 sources. MIT OR Apache-2.0. Not affiliated with Kick.
 

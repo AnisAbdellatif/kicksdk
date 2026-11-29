@@ -763,6 +763,10 @@ abstract final class Website {
       _req('website.search_request', {'query': query}, endpoints);
   static List<Json> parseSearch(int status, String body) =>
       _parse<List>('website.parse_search', status, body).cast<Json>();
+  static KickRequest chatroomSettingsRequest(String slug, {Map<String, String>? endpoints}) =>
+      _req('website.chatroom_settings_request', {'slug': slug}, endpoints);
+  static Json parseChatroomSettings(int status, String body) =>
+      _parse('website.parse_chatroom_settings', status, body);
 
   static KickRequest sessionRequest(
     String session,

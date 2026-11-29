@@ -190,6 +190,16 @@ defmodule Kicksdk.Website do
   def parse_search(status, body),
     do: Kicksdk.call("website.parse_search", %{status: status, body: body})
 
+  @doc "A channel's chat rules (slow, followers, subscribers, emotes, account age); needs no session."
+  @spec chatroom_settings_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(Kicksdk.request())
+  def chatroom_settings_request(slug, endpoints \\ nil),
+    do: Kicksdk.call_request("website.chatroom_settings_request", %{slug: slug}, endpoints)
+
+  @doc "Reads a channel's chat rules."
+  @spec parse_chatroom_settings(integer(), binary()) :: Kicksdk.result(map())
+  def parse_chatroom_settings(status, body),
+    do: Kicksdk.call("website.parse_chatroom_settings", %{status: status, body: body})
+
   @doc "A generic request to any kick.com website endpoint with the session."
   @spec session_request(
           String.t(),

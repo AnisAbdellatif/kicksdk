@@ -1,0 +1,21 @@
+{
+  "elapsed_ms": 0,
+  "kind": "http",
+  "recorded_at": "2026-11-29T00:00:00.000Z",
+  "request": {
+    "json": null,
+    "method": "GET",
+    "params": {},
+    "url": "https://kick.com/seg-1/v2/channels/seg-2/seg-3"
+  },
+  "response": {
+    "body": "{\"id\":900000001,\"slow_mode\":{\"enabled\":false,\"message_interval\":0},\"subscribers_mode\":{\"enabled\":false},\"followers_mode\":{\"enabled\":true,\"min_duration\":60},\"emotes_mode\":{\"enabled\":false},\"account_age\":{\"enabled\":true,\"min_duration\":43830},\"pinned_message\":null,\"show_quick_emotes\":{\"enabled\":false},\"show_banners\":{\"enabled\":false},\"gifts_enabled\":{\"enabled\":false},\"gifts_week_enabled\":{\"enabled\":false},\"gifts_month_enabled\":{\"enabled\":false}}",
+    "headers": [
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "status": 200
+  }
+}

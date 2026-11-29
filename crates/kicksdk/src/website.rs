@@ -5,7 +5,7 @@
 //! They are here because some things exist nowhere else: the **chatroom id**
 //! (which chat needs), the **follower total**, chat history and the pinned
 //! message, followed channels ([`followed_request`]), channel search
-//! ([`search_request`]), acting as a viewer
+//! ([`search_request`]), chat rules ([`chatroom_settings_request`]), acting as a viewer
 //! (moderating, sending), and any other session endpoint via [`session_request`].
 //!
 //! Reading needs nothing. Acting needs the viewer's session: kick.com keeps it
@@ -531,6 +531,48 @@ pub fn parse_search(status: u16, body: &str) -> Result<Vec<SearchChannel>, Error
         .collect())
 }
 
+/// A channel's chat rules, as the website API gives them.
+///
+/// Units are inferred from the values seen. The pinned message is not read
+/// here; [`history_request`] has it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct ChatroomSettings {
+    /// The chatroom id.
+    pub chatroom_id: ChatroomId,
+    /// Seconds between one viewer's messages, when slow mode is on.
+    pub slow_mode: Option<u64>,
+    /// Whether only subscribers can chat.
+    pub subscribers_only: bool,
+    /// Minutes a viewer must have followed, when followers-only is on.
+    pub followers_only: Option<u64>,
+    /// Whether only emotes are allowed.
+    pub emotes_only: bool,
+    /// Minutes since sign-up a viewer needs, when on (43830 seen: a month).
+    pub account_age: Option<u64>,
+}
+
+/// A channel's chat rules (`GET /api/v2/channels/<slug>/chatroom`). Needs no session.
+pub fn chatroom_settings_request(endpoints: &Endpoints, slug: &str) -> Result<Request, Error> {
+    Ok(Request::new(Method::Get, v2(endpoints, &format!("/channels/{}/chatroom", segment("slug", slug)?))))
+}
+
+/// Reads a [`chatroom_settings_request`] answer.
+pub fn parse_chatroom_settings(status: u16, body: &str) -> Result<ChatroomSettings, Error> {
+    let v = http::json(status, body)?;
+    let mode = |key: &str| get(&v, key).filter(|m| boolean(m, "enabled").unwrap_or(false));
+    // An enabled mode without its number reads as 0.
+    let amount = |key: &str, field: &str| mode(key).map(|m| uint(m, field).unwrap_or(0));
+    Ok(ChatroomSettings {
+        chatroom_id: ChatroomId(uint(&v, "id").ok_or_else(|| Error::shape("no chatroom `id`"))?),
+        slow_mode: amount("slow_mode", "message_interval"),
+        subscribers_only: mode("subscribers_mode").is_some(),
+        followers_only: amount("followers_mode", "min_duration"),
+        emotes_only: mode("emotes_mode").is_some(),
+        account_age: amount("account_age", "min_duration"),
+    })
+}
+
 /// Generic escape hatch for calling any kick.com website endpoint with a viewer session.
 ///
 /// `path` must start with `"/api/"` and cannot contain `".."` (directory traversal),
@@ -703,5 +745,20 @@ mod tests {
         let j = parse_json(200, r#"{"ok":true}"#).unwrap();
         assert_eq!(j["ok"], true);
         assert_eq!(parse_json(404, "{}").unwrap_err().status(), Some(404));
+    }
+
+    #[test]
+    fn chatroom_settings_read_modes() {
+        let r = chatroom_settings_request(&Endpoints::default(), "abc").unwrap();
+        assert_eq!(r.url, "https://kick.com/api/v2/channels/abc/chatroom");
+        assert!(chatroom_settings_request(&Endpoints::default(), "..").is_err());
+        let body = r#"{"id":668,"slow_mode":{"enabled":false,"message_interval":5},"subscribers_mode":{"enabled":true},
+            "followers_mode":{"enabled":true,"min_duration":60},"emotes_mode":{"enabled":false},"account_age":{"enabled":true}}"#;
+        let s = parse_chatroom_settings(200, body).unwrap();
+        assert_eq!(s.chatroom_id, ChatroomId(668));
+        assert_eq!((s.slow_mode, s.followers_only, s.account_age), (None, Some(60), Some(0)));
+        assert!(s.subscribers_only && !s.emotes_only);
+        assert!(parse_chatroom_settings(200, r#"{"slow_mode":{"enabled":true}}"#).is_err());
+        assert_eq!(parse_chatroom_settings(404, "{}").unwrap_err().status(), Some(404));
     }
 }

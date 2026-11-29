@@ -5,6 +5,7 @@
 ### Website API
 - `website::followed_request` and `website::parse_followed` (`GET /api/v2/channels/followed`).
 - `website::search_request` and `website::parse_search` (`GET /api/search?searched_word=…`, no session); the signed `playback_url` is dropped.
+- `website::chatroom_settings_request` and `website::parse_chatroom_settings` (`GET /api/v2/channels/<slug>/chatroom`, no session): slow mode, subscribers-, followers- and emotes-only, minimum account age.
 - `website::session_request` (generic validated builder for kick.com website endpoints) and `website::parse_json`.
 - `website::send_request` without a reply target is documented and tested as a plain message (`type: "message"`, no `metadata`); still unverified against Kick.
 - `fetchAllFollowed` / `fetch_all_followed` helper in JS, Python (aio), and Dart (io) for paginating all followed channels.
