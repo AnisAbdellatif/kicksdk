@@ -767,6 +767,10 @@ abstract final class Website {
       _req('website.chatroom_settings_request', {'slug': slug}, endpoints);
   static Json parseChatroomSettings(int status, String body) =>
       _parse('website.parse_chatroom_settings', status, body);
+  static KickRequest currentViewersRequest(List<int> livestreamIds, {Map<String, String>? endpoints}) =>
+      _req('website.current_viewers_request', {'livestream_ids': livestreamIds}, endpoints);
+  static List<Json> parseCurrentViewers(int status, String body) =>
+      _parse<List>('website.parse_current_viewers', status, body).cast<Json>();
 
   static KickRequest sessionRequest(
     String session,

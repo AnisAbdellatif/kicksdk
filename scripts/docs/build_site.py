@@ -178,6 +178,8 @@ cursor pages. Review the <a href="changelog.html">0.3.0 changelog</a> before upg
 (<code>kick.com/api/search</code>, no login; at least 3 characters, up to 20 channels).</li>
 <li><strong>Chat rules:</strong> <code>chatroom_settings_request</code> / <code>parse_chatroom_settings</code> read a
 channel's slow mode, followers-, subscribers- and emotes-only and minimum account age (no login).</li>
+<li><strong>Current viewers:</strong> <code>current_viewers_request</code> / <code>parse_current_viewers</code> read the
+viewers of up to 10 live streams by livestream id in one call (<code>kick.com/current-viewers</code>, no login).</li>
 <li><strong>Followed channels:</strong> <code>followed_request</code> / <code>parse_followed</code> page through the
 viewer's follows with their <code>session_token</code>; <code>fetchAllFollowed</code> (JS, Dart) and
 <code>fetch_all_followed</code> (Python) fetch them all.</li>

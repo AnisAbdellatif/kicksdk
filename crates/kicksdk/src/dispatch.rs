@@ -620,6 +620,13 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_chatroom_settings(s, b))
         }
+        "website.current_viewers_request" => {
+            ok(website::current_viewers_request(&a.endpoints()?, &a.ids("livestream_ids")?))
+        }
+        "website.parse_current_viewers" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_current_viewers(s, b))
+        }
         "website.session_request" => {
             let method = match a.str("method")?.to_ascii_uppercase().as_str() {
                 "GET" => Method::Get,
@@ -924,6 +931,8 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_search",
     "website.chatroom_settings_request",
     "website.parse_chatroom_settings",
+    "website.current_viewers_request",
+    "website.parse_current_viewers",
     "website.session_request",
     "website.parse_json",
     #[cfg(feature = "oauth")]
@@ -1141,6 +1150,12 @@ mod tests {
         let body = r#"{"id":1,"slow_mode":{"enabled":true,"message_interval":3}}"#;
         let r = call("website.parse_chatroom_settings", &json!({"status": 200, "body": body})).unwrap();
         assert_eq!((r["chatroom_id"].as_u64(), r["slow_mode"].as_u64()), (Some(1), Some(3)));
+        let r = call("website.current_viewers_request", &json!({"livestream_ids": [1, 2]})).unwrap();
+        assert_eq!(r["url"], "https://kick.com/current-viewers?ids%5B%5D=1&ids%5B%5D=2");
+        assert_eq!(
+            call("website.current_viewers_request", &json!({"livestream_ids": []})).unwrap_err().kind,
+            "invalid"
+        );
         let r = call(
             "website.session_request",
             &json!({"session": "s", "method": "post", "path": "/api/v1/user", "body": {"x": 1}}),

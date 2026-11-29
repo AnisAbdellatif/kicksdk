@@ -129,6 +129,14 @@ def parse_chatroom_settings(status: int, body: str) -> dict:
     return _call("website.parse_chatroom_settings", status=status, body=body)
 
 
+def current_viewers_request(livestream_ids: list[int], endpoints: E = None) -> Request:
+    return _request("website.current_viewers_request", livestream_ids=livestream_ids, endpoints=endpoints)
+
+
+def parse_current_viewers(status: int, body: str) -> list:
+    return _call("website.parse_current_viewers", status=status, body=body)
+
+
 def session_request(
     session: str,
     method: str,

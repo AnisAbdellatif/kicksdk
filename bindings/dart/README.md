@@ -126,6 +126,19 @@ final s = Website.parseChatroomSettings(status, body);
 print('${s['chatroom_id']}: slow ${s['slow_mode']}, followers ${s['followers_only']}');
 ```
 
+## Current viewers
+`Website.currentViewersRequest` finds the viewers of up to 10 live streams by livestream id
+(`WebsiteChannel.livestream_id`) in one call, no login. Unknown or ended streams
+are left out. Unofficial, so it can change.
+
+```dart
+final req = Website.currentViewersRequest([140936442, 140966175]);
+// Send it, then:
+for (final s in Website.parseCurrentViewers(status, body)) {
+  print('${s['livestream_id']}: ${s['viewers']}');
+}
+```
+
 ## Live API coverage
 
 The shared core was checked against Kick on 2026-11-15: OAuth code exchange

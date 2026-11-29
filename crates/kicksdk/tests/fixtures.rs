@@ -206,6 +206,18 @@ fn chatroom_settings_are_read() {
     }
 }
 
+#[test]
+fn current_viewers_are_read() {
+    let files = named("website", "current-viewers");
+    assert!(!files.is_empty());
+    for path in files {
+        let (status, body) = response(&path);
+        let r = website::parse_current_viewers(status, &body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        assert_eq!(r.len(), 3, "{}", path.display());
+        assert!(r.iter().all(|s| s.viewers > 0 && s.show_view_count));
+    }
+}
+
 #[cfg(feature = "webhooks")]
 #[test]
 fn webhook_bodies_are_read_by_type() {

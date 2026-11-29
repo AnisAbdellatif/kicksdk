@@ -186,6 +186,20 @@ const s = kick.parseChatroomSettings(res.status, await res.text());
 console.log(s.chatroom_id, s.slow_mode, s.followers_only, s.account_age);
 ```
 
+## Current viewers
+
+`currentViewersRequest` finds the viewers of up to 10 live streams by livestream id
+(`WebsiteChannel.livestream_id`) in one call, no login. Unknown or ended streams
+are left out. Unofficial, so it can change.
+
+```js
+const req = kick.currentViewersRequest([140936442, 140966175]);
+const res = await fetch(req.url, { method: req.method, headers: Object.fromEntries(req.headers) });
+for (const s of kick.parseCurrentViewers(res.status, await res.text())) {
+  console.log(s.livestream_id, s.viewers);
+}
+```
+
 See the repository's `docs/KICK.md` for everything known about Kick, with
 sources. MIT OR Apache-2.0. Not affiliated with Kick.
 

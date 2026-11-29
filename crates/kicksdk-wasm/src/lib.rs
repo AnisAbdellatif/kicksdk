@@ -332,6 +332,12 @@ export interface ChatroomSettings {
   emotes_only: boolean;
   account_age: number | null;
 }
+
+export interface StreamViewers {
+  livestream_id: number;
+  viewers: number;
+  show_view_count: boolean;
+}
 "#;
 
 #[wasm_bindgen]
@@ -1080,6 +1086,19 @@ pub fn chatroom_settings_request(slug: &str, endpoints: Option<EndpointsArg>) ->
 #[wasm_bindgen(js_name = parseChatroomSettings, unchecked_return_type = "ChatroomSettings")]
 pub fn parse_chatroom_settings(status: Num, body: &str) -> Result<JsValue, JsValue> {
     result(website::parse_chatroom_settings(http_status(&status)?, body))
+}
+
+/// Viewers of up to 10 live streams by livestream id; needs no session.
+#[wasm_bindgen(js_name = currentViewersRequest, unchecked_return_type = "HttpRequest")]
+pub fn current_viewers_request(livestream_ids: IdList, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    let ids: Vec<u64> = id_list("livestreamIds", &livestream_ids)?;
+    result(website::current_viewers_request(&to_endpoints(endpoints)?, &ids))
+}
+
+/// Reads a current viewers answer.
+#[wasm_bindgen(js_name = parseCurrentViewers, unchecked_return_type = "StreamViewers[]")]
+pub fn parse_current_viewers(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_current_viewers(http_status(&status)?, body))
 }
 
 /// A generic request to any kick.com website endpoint with the session.
