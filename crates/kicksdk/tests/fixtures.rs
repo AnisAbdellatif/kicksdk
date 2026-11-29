@@ -169,6 +169,20 @@ fn website_channels_give_the_chatroom() {
     }
 }
 
+#[test]
+fn followed_channels_are_read() {
+    let files = named("website", "followed");
+    assert!(!files.is_empty());
+    for path in files {
+        let (status, body) = response(&path);
+        let f = website::parse_followed(status, &body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        assert!(!f.channels.is_empty() && f.next_cursor.is_some(), "{}", path.display());
+        assert!(f.channels.iter().all(|c| c.channel_id.is_some() && c.username.is_some()));
+        // Offline channels carry no title.
+        assert!(f.channels.iter().all(|c| c.live || c.title.is_none()));
+    }
+}
+
 #[cfg(feature = "webhooks")]
 #[test]
 fn webhook_bodies_are_read_by_type() {

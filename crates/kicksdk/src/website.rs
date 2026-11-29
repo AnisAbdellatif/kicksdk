@@ -410,6 +410,8 @@ pub fn parse_action(status: u16, body: &str) -> Result<(), Error> {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[non_exhaustive]
 pub struct FollowedChannel {
+    /// The channel id (what [`history_request`] takes).
+    pub channel_id: Option<ChannelId>,
     /// The channel's slug.
     pub slug: String,
     /// The streamer's username.
@@ -454,6 +456,7 @@ pub fn parse_followed(status: u16, body: &str) -> Result<Followed, Error> {
         .iter()
         .filter_map(|c| {
             Some(FollowedChannel {
+                channel_id: uint(c, "channel_id").map(ChannelId),
                 slug: string(c, "channel_slug")?,
                 username: string(c, "user_username"),
                 live: boolean(c, "is_live").unwrap_or(false),
@@ -583,6 +586,7 @@ mod tests {
         assert_eq!(
             f.channels[0],
             FollowedChannel {
+                channel_id: None,
                 slug: "a".into(),
                 username: Some("A".into()),
                 live: true,

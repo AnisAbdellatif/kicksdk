@@ -1,0 +1,18 @@
+{
+  "elapsed_ms": 0,
+  "kind": "http",
+  "recorded_at": "2026-11-29T00:00:00.000Z",
+  "request": {
+    "json": null,
+    "method": "GET",
+    "params": {
+      "cursor": ""
+    },
+    "url": "https://kick.com/seg-1/v2/channels/seg-2"
+  },
+  "response": {
+    "body": "{\"nextCursor\":10,\"channels\":[{\"channel_id\":900000006,\"is_live\":true,\"profile_picture\":\"https://example.invalid/asset/6\",\"channel_slug\":\"user0011\",\"viewer_count\":9,\"show_view_count\":false,\"category_name\":\"str-11\",\"category_slug\":\"user0012\",\"user_username\":\"user0011\",\"session_title\":\"str-12\",\"is_reserved\":false},{\"channel_id\":900000007,\"is_live\":true,\"profile_picture\":\"https://example.invalid/asset/7\",\"channel_slug\":\"user0013\",\"viewer_count\":6,\"show_view_count\":true,\"category_name\":\"str-5\",\"category_slug\":\"user0006\",\"user_username\":\"user0013\",\"session_title\":\"str-13\",\"is_reserved\":false},{\"channel_id\":900000008,\"is_live\":false,\"profile_picture\":\"https://example.invalid/asset/8\",\"channel_slug\":\"user0014\",\"viewer_count\":0,\"show_view_count\":true,\"category_name\":\"\",\"category_slug\":\"\",\"user_username\":\"user0014\",\"session_title\":null,\"is_reserved\":false},{\"channel_id\":900000009,\"is_live\":false,\"profile_picture\":\"https://example.invalid/asset/9\",\"channel_slug\":\"user0015\",\"viewer_count\":0,\"show_view_count\":true,\"category_name\":\"\",\"category_slug\":\"\",\"user_username\":\"user0015\",\"session_title\":null,\"is_reserved\":false},{\"channel_id\":900000010,\"is_live\":false,\"profile_picture\":\"https://example.invalid/asset/10\",\"channel_slug\":\"user0016\",\"viewer_count\":0,\"show_view_count\":true,\"category_name\":\"\",\"category_slug\":\"\",\"user_username\":\"user0016\",\"session_title\":null,\"is_reserved\":false}]}",
+    "headers": [],
+    "status": 200
+  }
+}

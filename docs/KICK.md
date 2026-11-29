@@ -458,7 +458,7 @@ What BetterChat and KickPlus use against the live site. *(client, 2026-10)*
 | `GET kick.com/api/v2/channels/<channel id>/messages` | None | Recent chat (`data.messages`, newest first) and `data.pinned_message` (the pin event's shape plus `finish_at`). Note: by **channel id**, not slug |
 | `GET kick.com/api/v2/channels/<slug>/users/<username>` | None | A user as the channel sees them: `following_since`, `subscribed_for`, `is_moderator`, `banned`, badges. **404** when the channel does not know the name (BetterChat uses it to tell `@user` from `@word`) |
 | `GET kick.com/api/v2/channels/<slug>/me` | Session | `is_moderator`, `is_broadcaster`, `is_super_admin`; 401/403 signed out |
-| `GET kick.com/api/v2/channels/followed[?cursor=N]` | Session | `{channels: [{channel_slug, user_username, is_live, viewer_count, session_title, category_name, profile_picture}], nextCursor}`; unverified shape (no recording yet) |
+| `GET kick.com/api/v2/channels/followed[?cursor=N]` | Session (401 without) | Pages of 5, live first: `{channels: [{channel_id, channel_slug, user_username, is_live, viewer_count, session_title, category_name, profile_picture}], nextCursor}`; recorded 2026-11-29 (`fixtures/website/`); `nextCursor` is an offset, `session_title` null when offline |
 | `POST kick.com/api/v2/channels/<slug>/bans` | Session | Ban `{permanent: true, banned_username, reason: null}`, timeout `{permanent: false, banned_username, reason: null, duration: <minutes>}` |
 | `DELETE kick.com/api/v2/channels/<slug>/bans/<username>` | Session | Lift a ban or timeout |
 | `DELETE kick.com/api/v2/chatrooms/<chatroom id>/messages/<message id>` | Session | Delete a message (needs the **chatroom** id) |
