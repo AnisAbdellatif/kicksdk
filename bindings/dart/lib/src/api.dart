@@ -759,6 +759,10 @@ abstract final class Website {
   static KickRequest followedRequest(String session, {int? cursor, Map<String, String>? endpoints}) =>
       _req('website.followed_request', {'session': session, 'cursor': cursor}, endpoints);
   static Json parseFollowed(int status, String body) => _parse('website.parse_followed', status, body);
+  static KickRequest searchRequest(String query, {Map<String, String>? endpoints}) =>
+      _req('website.search_request', {'query': query}, endpoints);
+  static List<Json> parseSearch(int status, String body) =>
+      _parse<List>('website.parse_search', status, body).cast<Json>();
 
   static KickRequest sessionRequest(
     String session,

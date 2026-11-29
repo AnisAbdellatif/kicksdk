@@ -66,6 +66,14 @@ void main() {
     expect(r.headers, contains(('authorization', 'Bearer sess')));
 
     expect(() => Website.sessionRequest('sess', 'GET', '/api/../x'), throwsA(isA<KickException>()));
+    expect(Website.searchRequest('a b').url.toString(), 'https://kick.com/api/search?searched_word=a%20b');
+  });
+
+  test('website search parses', () {
+    for (final f in files('website', 'search')) {
+      final (s, b) = response(f);
+      expect(Website.parseSearch(s, b).first['username'], isNotNull);
+    }
   });
 
   test('website channels and livestreams parse', () {

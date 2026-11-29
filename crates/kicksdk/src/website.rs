@@ -4,7 +4,8 @@
 //! a grey area under Kick's terms. Treat a failure as a gap, never a zero.
 //! They are here because some things exist nowhere else: the **chatroom id**
 //! (which chat needs), the **follower total**, chat history and the pinned
-//! message, followed channels ([`followed_request`]), acting as a viewer
+//! message, followed channels ([`followed_request`]), channel search
+//! ([`search_request`]), acting as a viewer
 //! (moderating, sending), and any other session endpoint via [`session_request`].
 //!
 //! Reading needs nothing. Acting needs the viewer's session: kick.com keeps it
@@ -468,6 +469,62 @@ pub fn parse_followed(status: u16, body: &str) -> Result<Followed, Error> {
         })
         .collect();
     Ok(Followed { channels, next_cursor: uint(&v, "nextCursor") })
+}
+
+/// One channel in a [`search_request`] answer.
+///
+/// The answer's signed `playback_url` is dropped; [`channel_request`] has it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct SearchChannel {
+    /// The channel id.
+    pub channel_id: ChannelId,
+    /// The streamer's user id.
+    pub user_id: Option<UserId>,
+    /// The channel's slug.
+    pub slug: String,
+    /// The streamer's username.
+    pub username: Option<String>,
+    /// Whether the channel is live now.
+    pub live: bool,
+    /// Follower total.
+    pub followers_count: Option<u64>,
+    /// Whether Kick verified the channel.
+    pub verified: bool,
+    /// Profile picture URL.
+    pub profile_pic: Option<String>,
+}
+
+/// Searches channels by name (`GET /api/search?searched_word=…`). Needs no session.
+///
+/// Kick answers 400 to a query under 3 characters and returns at most 20 channels.
+pub fn search_request(endpoints: &Endpoints, query: &str) -> Result<Request, Error> {
+    let q = query.trim();
+    if q.is_empty() {
+        return Err(Error::Invalid("empty search query".into()));
+    }
+    Ok(Request::new(Method::Get, format!("{}/api/search?searched_word={}", endpoints.website, http::encode(q))))
+}
+
+/// Reads a [`search_request`] answer.
+pub fn parse_search(status: u16, body: &str) -> Result<Vec<SearchChannel>, Error> {
+    let v = http::json(status, body)?;
+    let channels = get(&v, "channels").and_then(Value::as_array).ok_or_else(|| Error::shape("no `channels` array"))?;
+    Ok(channels
+        .iter()
+        .filter_map(|c| {
+            Some(SearchChannel {
+                channel_id: ChannelId(uint(c, "id")?),
+                user_id: uint(c, "user_id").map(UserId),
+                slug: string(c, "slug")?,
+                username: get(c, "user").and_then(|u| string(u, "username")),
+                live: boolean(c, "isLive").unwrap_or(false),
+                followers_count: uint(c, "followers_count"),
+                verified: get(c, "verified").is_some_and(Value::is_object),
+                profile_pic: get(c, "user").and_then(|u| string(u, "profilePic")),
+            })
+        })
+        .collect())
 }
 
 /// Generic escape hatch for calling any kick.com website endpoint with a viewer session.

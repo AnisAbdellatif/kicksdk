@@ -113,6 +113,14 @@ def parse_followed(status: int, body: str) -> dict:
     return _call("website.parse_followed", status=status, body=body)
 
 
+def search_request(query: str, endpoints: E = None) -> Request:
+    return _request("website.search_request", query=query, endpoints=endpoints)
+
+
+def parse_search(status: int, body: str) -> list:
+    return _call("website.parse_search", status=status, body=body)
+
+
 def session_request(
     session: str,
     method: str,

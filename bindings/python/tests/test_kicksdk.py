@@ -56,6 +56,7 @@ def test_website_session_endpoints() -> None:
 
     with pytest.raises(KickError):
         website.session_request("sess", "GET", "/api/../x")
+    assert website.search_request("a b").url == "https://kick.com/api/search?searched_word=a%20b"
 
 
 def test_parsers_read_the_recordings() -> None:

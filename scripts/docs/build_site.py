@@ -171,6 +171,18 @@ carrying them. See the <a href="kick.html">Kick reference</a> for evidence and l
 individual request paths. The old sorted livestream API was replaced with user-based reads and v2
 cursor pages. Review the <a href="changelog.html">0.3.0 changelog</a> before upgrading.</p>
 
+<h2>Coming next</h2>
+<p>On <code>main</code>, not yet released (see the <a href="changelog.html">changelog</a>):</p>
+<ul>
+<li><strong>Channel search:</strong> <code>search_request</code> / <code>parse_search</code> find channels by name
+(<code>kick.com/api/search</code>, no login; at least 3 characters, up to 20 channels).</li>
+<li><strong>Followed channels:</strong> <code>followed_request</code> / <code>parse_followed</code> page through the
+viewer's follows with their <code>session_token</code>; <code>fetchAllFollowed</code> (JS, Dart) and
+<code>fetch_all_followed</code> (Python) fetch them all.</li>
+<li><strong>Any session endpoint:</strong> <code>session_request</code> builds a validated call to any other
+<code>kick.com/api/</code> path as the viewer. The session token is a full-account credential: never log it.</li>
+</ul>
+
 <h2>Install</h2>
 <div class="cards">{cards}</div>
 

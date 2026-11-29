@@ -610,6 +610,11 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_followed(s, b))
         }
+        "website.search_request" => ok(website::search_request(&a.endpoints()?, a.str("query")?)),
+        "website.parse_search" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_search(s, b))
+        }
         "website.session_request" => {
             let method = match a.str("method")?.to_ascii_uppercase().as_str() {
                 "GET" => Method::Get,
@@ -910,6 +915,8 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_action",
     "website.followed_request",
     "website.parse_followed",
+    "website.search_request",
+    "website.parse_search",
     "website.session_request",
     "website.parse_json",
     #[cfg(feature = "oauth")]
@@ -1119,6 +1126,9 @@ mod tests {
 
         let r = call("website.followed_request", &json!({"session": "s", "cursor": 12})).unwrap();
         assert_eq!(r["url"], "https://kick.com/api/v2/channels/followed?cursor=12");
+        let r = call("website.search_request", &json!({"query": " a b&c "})).unwrap();
+        assert_eq!(r["url"], "https://kick.com/api/search?searched_word=a%20b%26c");
+        assert_eq!(call("website.search_request", &json!({"query": " "})).unwrap_err().kind, "invalid");
         let r = call(
             "website.session_request",
             &json!({"session": "s", "method": "post", "path": "/api/v1/user", "body": {"x": 1}}),

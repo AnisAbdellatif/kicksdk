@@ -99,6 +99,21 @@ for (final c in channels) {
 }
 ```
 
+## Search channels
+`Website.searchRequest` finds channels by name on kick.com (no login; Kick
+wants at least 3 characters and returns up to 20). Unofficial, so it can
+change.
+
+```dart
+import 'package:kicksdk/kicksdk.dart';
+
+final req = Website.searchRequest('xqc');
+// Send req.method / req.url / req.headers with any HTTP client, then:
+for (final c in Website.parseSearch(status, body)) {
+  print('${c['slug']}: ${c['followers_count']}');
+}
+```
+
 ## Live API coverage
 
 The shared core was checked against Kick on 2026-11-15: OAuth code exchange

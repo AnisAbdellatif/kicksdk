@@ -183,6 +183,18 @@ fn followed_channels_are_read() {
     }
 }
 
+#[test]
+fn search_results_are_read() {
+    let files = named("website", "search");
+    assert!(!files.is_empty());
+    for path in files {
+        let (status, body) = response(&path);
+        let r = website::parse_search(status, &body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        assert!(!r.is_empty(), "{}", path.display());
+        assert!(r.iter().all(|c| c.username.is_some() && c.followers_count.is_some()));
+    }
+}
+
 #[cfg(feature = "webhooks")]
 #[test]
 fn webhook_bodies_are_read_by_type() {

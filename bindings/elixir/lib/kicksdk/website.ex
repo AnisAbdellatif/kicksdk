@@ -180,6 +180,16 @@ defmodule Kicksdk.Website do
   def parse_followed(status, body),
     do: Kicksdk.call("website.parse_followed", %{status: status, body: body})
 
+  @doc "Channel search by name (Kick wants at least 3 characters); needs no session."
+  @spec search_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(Kicksdk.request())
+  def search_request(query, endpoints \\ nil),
+    do: Kicksdk.call_request("website.search_request", %{query: query}, endpoints)
+
+  @doc "Reads a channel search answer: a list of channels."
+  @spec parse_search(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_search(status, body),
+    do: Kicksdk.call("website.parse_search", %{status: status, body: body})
+
   @doc "A generic request to any kick.com website endpoint with the session."
   @spec session_request(
           String.t(),

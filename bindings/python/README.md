@@ -70,6 +70,21 @@ async def main():
 asyncio.run(main())
 ```
 
+## Search channels
+`kicksdk.website.search_request(query)` finds channels by name on kick.com (no
+login; Kick wants at least 3 characters and returns up to 20). Unofficial, so
+it can change.
+
+```py
+import httpx
+from kicksdk import website
+
+req = website.search_request("xqc")
+res = httpx.request(req.method, req.url, headers=req.headers)
+for c in website.parse_search(res.status_code, res.text):
+    print(c["slug"], c["username"], c["live"], c["followers_count"])
+```
+
 Wheels are built for Linux, macOS and Windows (CPython 3.9+, one abi3 wheel
 per platform). Anywhere else pip builds from the source distribution, which
 needs a Rust toolchain.

@@ -312,6 +312,17 @@ export interface Followed {
   channels: FollowedChannel[];
   next_cursor: number | null;
 }
+
+export interface SearchChannel {
+  channel_id: number;
+  user_id: number | null;
+  slug: string;
+  username: string | null;
+  live: boolean;
+  followers_count: number | null;
+  verified: boolean;
+  profile_pic: string | null;
+}
 "#;
 
 #[wasm_bindgen]
@@ -1036,6 +1047,18 @@ pub fn followed_request(
 #[wasm_bindgen(js_name = parseFollowed)]
 pub fn parse_followed(status: Num, body: &str) -> Result<JsValue, JsValue> {
     result(website::parse_followed(http_status(&status)?, body))
+}
+
+/// Channel search by name; needs no session.
+#[wasm_bindgen(js_name = searchRequest, unchecked_return_type = "HttpRequest")]
+pub fn search_request(query: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::search_request(&to_endpoints(endpoints)?, query))
+}
+
+/// Reads a channel search answer.
+#[wasm_bindgen(js_name = parseSearch, unchecked_return_type = "SearchChannel[]")]
+pub fn parse_search(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_search(http_status(&status)?, body))
 }
 
 /// A generic request to any kick.com website endpoint with the session.

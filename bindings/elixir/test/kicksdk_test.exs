@@ -94,6 +94,7 @@ defmodule KicksdkTest do
     assert {"authorization", "Bearer sess"} in req["headers"]
 
     assert {:error, {:invalid, _}} = Website.session_request("sess", "GET", "/api/../x")
+    assert {:ok, %{"url" => "https://kick.com/api/search?searched_word=a%20b"}} = Website.search_request("a b")
   end
 
   test "a recorded realtime session replays through Session" do

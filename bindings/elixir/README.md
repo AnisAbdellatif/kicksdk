@@ -41,6 +41,18 @@ On Alpine and other musl systems the precompiled NIF links against
 `libgcc_s` for unwinding, which a slim image may lack: `apk add libgcc` (in
 the image that runs the release, not only the build one).
 
+## Search channels
+
+`Kicksdk.Website.search_request/2` finds channels by name on kick.com (no
+login; Kick wants at least 3 characters and returns up to 20). Unofficial, so
+it can change.
+
+```elixir
+{:ok, req} = Kicksdk.Website.search_request("xqc")
+# Send req["method"] / req["url"] / req["headers"] with any HTTP client, then:
+{:ok, channels} = Kicksdk.Website.parse_search(status, body)
+```
+
 MIT OR Apache-2.0. Not affiliated with Kick.
 
 ## Live API coverage

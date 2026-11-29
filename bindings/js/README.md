@@ -160,6 +160,19 @@ for (const c of channels) {
 }
 ```
 
+## Search channels
+
+`searchRequest` finds channels by name on kick.com (no login; Kick wants at
+least 3 characters and returns up to 20). Unofficial, so it can change.
+
+```js
+const req = kick.searchRequest('xqc');
+const res = await fetch(req.url, { method: req.method, headers: Object.fromEntries(req.headers) });
+for (const c of kick.parseSearch(res.status, await res.text())) {
+  console.log(c.slug, c.username, c.live, c.followers_count);
+}
+```
+
 See the repository's `docs/KICK.md` for everything known about Kick, with
 sources. MIT OR Apache-2.0. Not affiliated with Kick.
 
