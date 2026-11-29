@@ -736,6 +736,16 @@ abstract final class Website {
   static KickRequest unpinRequest(String session, String channelSlug, {Map<String, String>? endpoints}) =>
       _req('website.unpin_request', {'session': session, 'channel_slug': channelSlug}, endpoints);
 
+  /// Follows a channel as the viewer. Unverified (KICK.md §5.4); read the
+  /// answer with [parseAction].
+  static KickRequest followRequest(String session, String channelSlug, {Map<String, String>? endpoints}) =>
+      _req('website.follow_request', {'session': session, 'channel_slug': channelSlug}, endpoints);
+
+  /// Unfollows a channel as the viewer. Unverified (KICK.md §5.4); read the
+  /// answer with [parseAction].
+  static KickRequest unfollowRequest(String session, String channelSlug, {Map<String, String>? endpoints}) =>
+      _req('website.unfollow_request', {'session': session, 'channel_slug': channelSlug}, endpoints);
+
   /// A message, or a reply when `replyTo` is
   /// `{message_id, content, sender_id, sender_username}`.
   static KickRequest sendRequest(

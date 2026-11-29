@@ -137,6 +137,26 @@ defmodule Kicksdk.Website do
         endpoints
       )
 
+  @doc "Follows a channel as the viewer. Unverified (KICK.md §5.4); read the answer with `parse_action/2`."
+  @spec follow_request(String.t(), String.t(), Kicksdk.endpoints()) :: Kicksdk.result(Kicksdk.request())
+  def follow_request(session, channel_slug, endpoints \\ nil),
+    do:
+      Kicksdk.call_request(
+        "website.follow_request",
+        %{session: session, channel_slug: channel_slug},
+        endpoints
+      )
+
+  @doc "Unfollows a channel as the viewer. Unverified (KICK.md §5.4); read the answer with `parse_action/2`."
+  @spec unfollow_request(String.t(), String.t(), Kicksdk.endpoints()) :: Kicksdk.result(Kicksdk.request())
+  def unfollow_request(session, channel_slug, endpoints \\ nil),
+    do:
+      Kicksdk.call_request(
+        "website.unfollow_request",
+        %{session: session, channel_slug: channel_slug},
+        endpoints
+      )
+
   @doc """
   Sends a message, or a reply when `reply_to` is
   `%{message_id: …, content: …, sender_id: …, sender_username: …}`.

@@ -57,6 +57,11 @@ def test_website_session_endpoints() -> None:
     with pytest.raises(KickError):
         website.session_request("sess", "GET", "/api/../x")
     assert website.search_request("a b").url == "https://kick.com/api/search?searched_word=a%20b"
+    r = website.follow_request("sess", "somechannel")
+    assert (r.method, r.url) == ("POST", "https://kick.com/api/v2/channels/somechannel/follow")
+    assert website.unfollow_request("sess", "somechannel").method == "DELETE"
+    with pytest.raises(KickError):
+        website.follow_request("sess", "..")
 
 
 def test_parsers_read_the_recordings() -> None:

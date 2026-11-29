@@ -67,6 +67,11 @@ void main() {
 
     expect(() => Website.sessionRequest('sess', 'GET', '/api/../x'), throwsA(isA<KickException>()));
     expect(Website.searchRequest('a b').url.toString(), 'https://kick.com/api/search?searched_word=a%20b');
+    final f = Website.followRequest('sess', 'somechannel');
+    expect(f.method, 'POST');
+    expect(f.url.toString(), 'https://kick.com/api/v2/channels/somechannel/follow');
+    expect(Website.unfollowRequest('sess', 'somechannel').method, 'DELETE');
+    expect(() => Website.followRequest('sess', '..'), throwsA(isA<KickException>()));
   });
 
   test('website search parses', () {

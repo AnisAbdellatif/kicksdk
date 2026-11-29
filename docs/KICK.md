@@ -482,7 +482,9 @@ What BetterChat and KickPlus use against the live site. *(client, 2026-10)*
 
 Community list from [fb-sean/kick-website-endpoints](https://github.com/fb-sean/kick-website-endpoints)
 (last updated 2025-03). Untested, may be deprecated or gone, and using them is a
-grey area under Kick's terms. Reachable via `website::session_request`.
+grey area under Kick's terms. Reachable via `website::session_request`;
+kicksdk also builds the two channel follow rows (`website::follow_request`,
+`website::unfollow_request`), still unverified: never recorded.
 
 | Method | Path | What |
 |---|---|---|
@@ -493,8 +495,8 @@ grey area under Kick's terms. Reachable via `website::session_request`.
 | `GET` | `/api/v1/subscriptions` | Viewer's active subscriptions |
 | `GET` | `/api/v1/subscriptions/subscribers` | Channel's subscribers |
 | `POST` | `/api/v1/subcategories/{subcategory}/toggle-follow` | Follow/unfollow category |
-| `POST` | `/api/v2/channels/{channel}/follow` | Follow a channel |
-| `DELETE` | `/api/v2/channels/{channel}/follow` | Unfollow a channel |
+| `POST` | `/api/v2/channels/{channel}/follow` | Follow a channel (`website::follow_request`) |
+| `DELETE` | `/api/v2/channels/{channel}/follow` | Unfollow a channel (`website::unfollow_request`) |
 | `GET` | `/api/v2/channels/{channel}/polls` | Channel polls |
 | `POST` | `/api/v2/channels/{channel}/polls` | Create a poll |
 | `DELETE` | `/api/v2/channels/{channel}/polls` | Delete a poll |

@@ -53,6 +53,16 @@ it can change.
 {:ok, channels} = Kicksdk.Website.parse_search(status, body)
 ```
 
+## Follow a channel
+
+`Kicksdk.Website.follow_request/3` follows a channel as the signed-in viewer and `unfollow_request/3` unfollows it
+(`session_token` needed; read the answer with `parse_action/2`). Unverified: taken from a
+community list and never recorded against Kick.
+
+```elixir
+{:ok, req} = Kicksdk.Website.follow_request(session_token, "xqc")
+```
+
 MIT OR Apache-2.0. Not affiliated with Kick.
 
 ## Live API coverage

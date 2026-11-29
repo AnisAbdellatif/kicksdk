@@ -173,6 +173,16 @@ for (const c of kick.parseSearch(res.status, await res.text())) {
 }
 ```
 
+## Follow a channel
+
+`followRequest` follows a channel as the signed-in viewer and `unfollowRequest` unfollows it
+(`session_token` needed; read the answer with `parseAction`). Unverified: taken from a
+community list and never recorded against Kick.
+
+```js
+const req = kick.followRequest(sessionToken, 'xqc');
+```
+
 See the repository's `docs/KICK.md` for everything known about Kick, with
 sources. MIT OR Apache-2.0. Not affiliated with Kick.
 

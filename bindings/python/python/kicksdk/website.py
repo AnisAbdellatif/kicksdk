@@ -80,6 +80,16 @@ def unpin_request(session: str, channel_slug: str, endpoints: E = None) -> Reque
     return _request("website.unpin_request", session=session, channel_slug=channel_slug, endpoints=endpoints)
 
 
+def follow_request(session: str, channel_slug: str, endpoints: E = None) -> Request:
+    """Follows a channel as the viewer. Unverified (KICK.md §5.4); read the answer with parse_action."""
+    return _request("website.follow_request", session=session, channel_slug=channel_slug, endpoints=endpoints)
+
+
+def unfollow_request(session: str, channel_slug: str, endpoints: E = None) -> Request:
+    """Unfollows a channel as the viewer. Unverified (KICK.md §5.4); read the answer with parse_action."""
+    return _request("website.unfollow_request", session=session, channel_slug=channel_slug, endpoints=endpoints)
+
+
 def send_request(
     session: str,
     chatroom_id: int,

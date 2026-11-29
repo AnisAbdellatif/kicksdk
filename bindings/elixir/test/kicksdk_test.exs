@@ -95,6 +95,10 @@ defmodule KicksdkTest do
 
     assert {:error, {:invalid, _}} = Website.session_request("sess", "GET", "/api/../x")
     assert {:ok, %{"url" => "https://kick.com/api/search?searched_word=a%20b"}} = Website.search_request("a b")
+    assert {:ok, %{"method" => "POST", "url" => "https://kick.com/api/v2/channels/somechannel/follow"}} =
+             Website.follow_request("sess", "somechannel")
+    assert {:ok, %{"method" => "DELETE"}} = Website.unfollow_request("sess", "somechannel")
+    assert {:error, {:invalid, _}} = Website.follow_request("sess", "..")
   end
 
   test "a recorded realtime session replays through Session" do
