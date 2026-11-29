@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## 0.4.0-beta.3
 ### Website API
 - `website::user_request` and `website::parse_user` (`GET /api/v1/user`, with the viewer's session): `SessionUser` {`id`, `username`, `channel_slug`, `channel_id`, `profile_picture`}. Kick's answer also carries the email, birthdate and linked-account ids; none are passed on. Recorded 2026-11-29.
 - `fetchSessionUser` helper in Dart (io).
