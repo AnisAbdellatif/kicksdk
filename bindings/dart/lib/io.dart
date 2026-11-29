@@ -532,6 +532,29 @@ Future<List<Json>> fetchChannelLinks(
   }
 }
 
+/// Fetches the live channels kick.com's sidebar shows: the personal recommendations for [session], or the featured
+/// ones signed out (no [session]). `[{channel_id, slug, username, profile_picture, live, viewers, title, category,
+/// thumbnail}]`. A [session] Kick refuses throws [KickException] (401/403).
+Future<List<Json>> fetchRecommended({
+  String? session,
+  String language = 'en',
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final signedIn = session != null;
+    final req = signedIn
+        ? Website.sidebarRequest(session, langCode: language, endpoints: endpoints)
+        : Website.featuredRequest(language: language, endpoints: endpoints);
+    final (status, body) = await _send(client, req, timeout);
+    return signedIn ? Website.parseSidebar(status, body) : Website.parseFeatured(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
 /// Fetches a channel by slug (`Website.parseChannel`'s map: chatroom id, live card, bio, ...). No session.
 Future<Json> fetchChannel(
   String slug, {

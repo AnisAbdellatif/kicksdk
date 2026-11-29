@@ -6,6 +6,7 @@
 - `website::channel_links_request` and `website::parse_channel_links` (`GET /api/v2/channels/<slug>/links`, no session): `ChannelLink` {`id`, `title`, `description`, `link`, `image_url`, `order`}, empty strings as none, sorted by `order`. `fetchChannelLinks` helper in Dart (io). Recorded 2026-11-29.
 - `website::sidebar_request` / `parse_sidebar` and `similar_request` / `parse_similar` (`web.kick.com/api/v1/recommendations/livestreams/sidebar` and `.../channels/similar`, session required): `RecommendedChannel` {`channel_id`, `slug`, `username`, `profile_picture`, `live`, `viewers` (none when the streamer hides it), `title`, `category`, `thumbnail`}. Bound in every language. Recorded 2026-11-29.
 - `website::featured_request` / `parse_featured` (`web.kick.com/api/v1/livestreams/featured`, no session): the same `RecommendedChannel` cards, what kick.com shows a signed-out visitor.
+- `fetchRecommended` helper in Dart (io): the sidebar with a session, the featured list without.
 ## 0.4.0-beta.3
 ### Website API
 - `website::user_request` and `website::parse_user` (`GET /api/v1/user`, with the viewer's session): `SessionUser` {`id`, `username`, `channel_slug`, `channel_id`, `profile_picture`}. Kick's answer also carries the email, birthdate and linked-account ids; none are passed on. Recorded 2026-11-29.
