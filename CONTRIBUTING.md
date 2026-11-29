@@ -97,6 +97,12 @@ python3 scripts/docs/api_table.py --check   # every core function bound in every
 CI runs all of them. `scripts/build-docs.sh` builds the docs site locally
 (into `site/`); the Docs workflow publishes it on every push to main.
 
+## Before you push
+
+Run [docs/preflight.md](docs/preflight.md) for what you touched. When a
+pipeline goes red anyway, add a line to its failure log, and a check if
+none covered it.
+
 ## Releasing
 
 Bump the version everywhere `scripts/release-check.sh` looks (Cargo.toml,
