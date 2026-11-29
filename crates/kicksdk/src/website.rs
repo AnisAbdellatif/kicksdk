@@ -7,7 +7,7 @@
 //! message, followed channels ([`followed_request`]), channel search
 //! ([`search_request`]), chat rules ([`chatroom_settings_request`]), several
 //! streams' viewers ([`current_viewers_request`]), acting as a viewer
-//! (moderating, sending), and any other session endpoint via [`session_request`].
+//! (moderating, sending, following), and any other session endpoint via [`session_request`].
 //!
 //! Reading needs nothing. Acting needs the viewer's session: kick.com keeps it
 //! in the `session_token` cookie and sends it as a bearer token, and so do the
@@ -351,6 +351,20 @@ pub fn pin_request(
 /// Removes the channel's pin (there is only ever one).
 pub fn unpin_request(endpoints: &Endpoints, session: &str, channel_slug: &str) -> Result<Request, Error> {
     let url = v2(endpoints, &format!("/channels/{}/pinned-message", segment("slug", channel_slug)?));
+    acting(Request::new(Method::Delete, url), session)
+}
+
+/// Follows a channel as the viewer. Unverified: from a community list, never
+/// recorded (KICK.md §5.4). Read the answer with [`parse_action`].
+pub fn follow_request(endpoints: &Endpoints, session: &str, channel_slug: &str) -> Result<Request, Error> {
+    let url = v2(endpoints, &format!("/channels/{}/follow", segment("slug", channel_slug)?));
+    acting(Request::new(Method::Post, url), session)
+}
+
+/// Unfollows a channel as the viewer. Unverified: from a community list, never
+/// recorded (KICK.md §5.4). Read the answer with [`parse_action`].
+pub fn unfollow_request(endpoints: &Endpoints, session: &str, channel_slug: &str) -> Result<Request, Error> {
+    let url = v2(endpoints, &format!("/channels/{}/follow", segment("slug", channel_slug)?));
     acting(Request::new(Method::Delete, url), session)
 }
 
@@ -708,6 +722,17 @@ mod tests {
         assert_eq!(body, json!({ "content": "yo", "type": "message", "message_ref": "123" }));
         assert!(send_request(&e, "s", ChatroomId(3), "  ", "1", None).is_err());
         assert!(send_request(&e, "s\r\nx: y", ChatroomId(3), "yo", "1", None).is_err());
+        for (r, m) in [
+            (follow_request(&e, "sess", "somechannel"), Method::Post),
+            (unfollow_request(&e, "sess", "somechannel"), Method::Delete),
+        ] {
+            let r = r.unwrap();
+            assert_eq!(r.method, m);
+            assert_eq!(r.url, "https://kick.com/api/v2/channels/somechannel/follow");
+            assert!(r.headers.contains(&("authorization".into(), "Bearer sess".into())));
+            assert!(r.headers.contains(&("x-app-platform".into(), "web".into())));
+            assert!(r.body.is_none());
+        }
     }
 
     #[test]
@@ -725,6 +750,8 @@ mod tests {
             assert!(delete_message_request(&e, "s", ChatroomId(1), bad).is_err());
             assert!(pin_request(&e, "s", bad, &json!({}), 5).is_err());
             assert!(unpin_request(&e, "s", bad).is_err());
+            assert!(follow_request(&e, "s", bad).is_err());
+            assert!(unfollow_request(&e, "s", bad).is_err());
         }
         // A dot inside a name is fine, and other characters are encoded.
         let r = channel_user_request(&e, "some.channel", "a/b").unwrap();

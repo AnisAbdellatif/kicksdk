@@ -110,6 +110,16 @@ for s in website.parse_current_viewers(res.status_code, res.text):
     print(s["livestream_id"], s["viewers"])
 ```
 
+## Follow a channel
+
+`website.follow_request` follows a channel as the signed-in viewer and `website.unfollow_request` unfollows it
+(`session_token` needed; read the answer with `website.parse_action`). Unverified: taken from a
+community list and never recorded against Kick.
+
+```py
+req = website.follow_request(session_token, "xqc")
+```
+
 Wheels are built for Linux, macOS and Windows (CPython 3.9+, one abi3 wheel
 per platform). Anywhere else pip builds from the source distribution, which
 needs a Rust toolchain.

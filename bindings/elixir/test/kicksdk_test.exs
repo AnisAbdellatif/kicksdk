@@ -99,6 +99,10 @@ defmodule KicksdkTest do
 
     assert {:ok, %{"url" => "https://kick.com/current-viewers?ids%5B%5D=1&ids%5B%5D=2"}} =
              Website.current_viewers_request([1, 2])
+    assert {:ok, %{"method" => "POST", "url" => "https://kick.com/api/v2/channels/somechannel/follow"}} =
+             Website.follow_request("sess", "somechannel")
+    assert {:ok, %{"method" => "DELETE"}} = Website.unfollow_request("sess", "somechannel")
+    assert {:error, {:invalid, _}} = Website.follow_request("sess", "..")
   end
 
   test "a recorded realtime session replays through Session" do

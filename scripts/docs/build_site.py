@@ -183,6 +183,8 @@ viewers of up to 10 live streams by livestream id in one call (<code>kick.com/cu
 <li><strong>Followed channels:</strong> <code>followed_request</code> / <code>parse_followed</code> page through the
 viewer's follows with their <code>session_token</code>; <code>fetchAllFollowed</code> (JS, Dart) and
 <code>fetch_all_followed</code> (Python) fetch them all.</li>
+<li><strong>Follow and unfollow:</strong> <code>follow_request</code> / <code>unfollow_request</code> follow or
+unfollow a channel as the viewer (<code>session_token</code>). Unverified: not yet recorded against Kick.</li>
 <li><strong>Any session endpoint:</strong> <code>session_request</code> builds a validated call to any other
 <code>kick.com/api/</code> path as the viewer. The session token is a full-account credential: never log it.</li>
 </ul>

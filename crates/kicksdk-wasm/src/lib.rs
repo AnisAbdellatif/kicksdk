@@ -1000,6 +1000,22 @@ pub fn unpin_request(session: &str, channel_slug: &str, endpoints: Option<Endpoi
     result(website::unpin_request(&to_endpoints(endpoints)?, session, channel_slug))
 }
 
+/// Follows a channel as the viewer (unverified). Read the answer with `parseAction`.
+#[wasm_bindgen(js_name = followRequest)]
+pub fn follow_request(session: &str, channel_slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::follow_request(&to_endpoints(endpoints)?, session, channel_slug))
+}
+
+/// Unfollows a channel as the viewer (unverified). Read the answer with `parseAction`.
+#[wasm_bindgen(js_name = unfollowRequest)]
+pub fn unfollow_request(
+    session: &str,
+    channel_slug: &str,
+    endpoints: Option<EndpointsArg>,
+) -> Result<JsValue, JsValue> {
+    result(website::unfollow_request(&to_endpoints(endpoints)?, session, channel_slug))
+}
+
 /// Sends a message, or a reply when `replyTo` is
 /// `{message_id, content, sender_id, sender_username}`.
 #[wasm_bindgen(js_name = sendRequest)]

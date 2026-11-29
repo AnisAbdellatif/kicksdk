@@ -574,6 +574,12 @@ pub fn call(name: &str, args: &Value) -> Out {
         "website.unpin_request" => {
             ok(website::unpin_request(&a.endpoints()?, a.str("session")?, a.str("channel_slug")?))
         }
+        "website.follow_request" => {
+            ok(website::follow_request(&a.endpoints()?, a.str("session")?, a.str("channel_slug")?))
+        }
+        "website.unfollow_request" => {
+            ok(website::unfollow_request(&a.endpoints()?, a.str("session")?, a.str("channel_slug")?))
+        }
         "website.send_request" => {
             let reply = match a.0.get("reply_to") {
                 None | Some(Value::Null) => None,
@@ -923,6 +929,8 @@ pub const FUNCTIONS: &[&str] = &[
     "website.delete_message_request",
     "website.pin_request",
     "website.unpin_request",
+    "website.follow_request",
+    "website.unfollow_request",
     "website.send_request",
     "website.parse_action",
     "website.followed_request",
@@ -1142,6 +1150,13 @@ mod tests {
 
         let r = call("website.followed_request", &json!({"session": "s", "cursor": 12})).unwrap();
         assert_eq!(r["url"], "https://kick.com/api/v2/channels/followed?cursor=12");
+        let r = call("website.unfollow_request", &json!({"session": "s", "channel_slug": "somechannel"})).unwrap();
+        assert_eq!(r["method"], "DELETE");
+        assert_eq!(r["url"], "https://kick.com/api/v2/channels/somechannel/follow");
+        assert_eq!(
+            call("website.follow_request", &json!({"session": "s", "channel_slug": ".."})).unwrap_err().kind,
+            "invalid"
+        );
         let r = call("website.search_request", &json!({"query": " a b&c "})).unwrap();
         assert_eq!(r["url"], "https://kick.com/api/search?searched_word=a%20b%26c");
         assert_eq!(call("website.search_request", &json!({"query": " "})).unwrap_err().kind, "invalid");

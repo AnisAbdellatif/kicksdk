@@ -7,6 +7,7 @@
 - `website::search_request` and `website::parse_search` (`GET /api/search?searched_word=…`, no session); the signed `playback_url` is dropped.
 - `website::chatroom_settings_request` and `website::parse_chatroom_settings` (`GET /api/v2/channels/<slug>/chatroom`, no session): slow mode, subscribers-, followers- and emotes-only, minimum account age.
 - `website::current_viewers_request` and `website::parse_current_viewers` (`GET kick.com/current-viewers?ids[]=…`, no session): viewers of up to 10 live streams by livestream id in one call.
+- `website::follow_request` and `website::unfollow_request` (`POST`/`DELETE /api/v2/channels/<slug>/follow`, with the viewer's session; answer read with `parse_action`). **Unverified**: from a community list, never recorded.
 - `website::session_request` (generic validated builder for kick.com website endpoints) and `website::parse_json`.
 - `website::send_request` without a reply target is documented and tested as a plain message (`type: "message"`, no `metadata`); still unverified against Kick.
 - `fetchAllFollowed` / `fetch_all_followed` helper in JS, Python (aio), and Dart (io) for paginating all followed channels.

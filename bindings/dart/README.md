@@ -139,6 +139,16 @@ for (final s in Website.parseCurrentViewers(status, body)) {
 }
 ```
 
+## Follow a channel
+
+`Website.followRequest` follows a channel as the signed-in viewer and `Website.unfollowRequest` unfollows it
+(`session_token` needed; read the answer with `Website.parseAction`). Unverified: taken from a
+community list and never recorded against Kick.
+
+```dart
+final req = Website.followRequest(sessionToken, 'xqc');
+```
+
 ## Live API coverage
 
 The shared core was checked against Kick on 2026-11-15: OAuth code exchange
