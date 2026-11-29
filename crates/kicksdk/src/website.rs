@@ -369,6 +369,10 @@ pub struct ReplyTarget<'a> {
 /// Sends a message, or a reply, to a chatroom as the viewer. `message_ref` is
 /// any string (Kick's page sends the clock); the feed echoes it back so the
 /// sender can recognise its own message.
+///
+/// With no `reply_to`, a plain message: the reply's call with
+/// `type: "message"` and no `metadata`. Only replies have been seen sent
+/// (KICK.md §8), so a plain message is unverified.
 pub fn send_request(
     endpoints: &Endpoints,
     session: &str,
@@ -600,6 +604,10 @@ mod tests {
         let body: Value = serde_json::from_str(r.body.as_deref().unwrap()).unwrap();
         assert_eq!(body["thread_parent_id"], "m1");
         assert_eq!(body["metadata"]["original_sender"]["id"], 9);
+        let r = send_request(&e, "s", ChatroomId(3), "yo", "123", None).unwrap();
+        assert_eq!(r.url, "https://kick.com/api/v2/messages/send/3");
+        let body: Value = serde_json::from_str(r.body.as_deref().unwrap()).unwrap();
+        assert_eq!(body, json!({ "content": "yo", "type": "message", "message_ref": "123" }));
         assert!(send_request(&e, "s", ChatroomId(3), "  ", "1", None).is_err());
         assert!(send_request(&e, "s\r\nx: y", ChatroomId(3), "yo", "1", None).is_err());
     }
