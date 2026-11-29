@@ -615,6 +615,11 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_search(s, b))
         }
+        "website.chatroom_settings_request" => ok(website::chatroom_settings_request(&a.endpoints()?, a.str("slug")?)),
+        "website.parse_chatroom_settings" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_chatroom_settings(s, b))
+        }
         "website.session_request" => {
             let method = match a.str("method")?.to_ascii_uppercase().as_str() {
                 "GET" => Method::Get,
@@ -917,6 +922,8 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_followed",
     "website.search_request",
     "website.parse_search",
+    "website.chatroom_settings_request",
+    "website.parse_chatroom_settings",
     "website.session_request",
     "website.parse_json",
     #[cfg(feature = "oauth")]
@@ -1129,6 +1136,11 @@ mod tests {
         let r = call("website.search_request", &json!({"query": " a b&c "})).unwrap();
         assert_eq!(r["url"], "https://kick.com/api/search?searched_word=a%20b%26c");
         assert_eq!(call("website.search_request", &json!({"query": " "})).unwrap_err().kind, "invalid");
+        let r = call("website.chatroom_settings_request", &json!({"slug": "abc"})).unwrap();
+        assert_eq!(r["url"], "https://kick.com/api/v2/channels/abc/chatroom");
+        let body = r#"{"id":1,"slow_mode":{"enabled":true,"message_interval":3}}"#;
+        let r = call("website.parse_chatroom_settings", &json!({"status": 200, "body": body})).unwrap();
+        assert_eq!((r["chatroom_id"].as_u64(), r["slow_mode"].as_u64()), (Some(1), Some(3)));
         let r = call(
             "website.session_request",
             &json!({"session": "s", "method": "post", "path": "/api/v1/user", "body": {"x": 1}}),

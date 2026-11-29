@@ -53,6 +53,20 @@ it can change.
 {:ok, channels} = Kicksdk.Website.parse_search(status, body)
 ```
 
+## Chat rules
+
+`Kicksdk.Website.chatroom_settings_request/2` reads a channel's chat rules (no
+login): slow mode in seconds, followers-only and minimum account age in
+minutes (`nil` when off), subscribers- and emotes-only. Unofficial, so it can
+change.
+
+```elixir
+{:ok, req} = Kicksdk.Website.chatroom_settings_request("xqc")
+# Send it, then:
+{:ok, %{"slow_mode" => slow, "followers_only" => followers}} =
+  Kicksdk.Website.parse_chatroom_settings(status, body)
+```
+
 MIT OR Apache-2.0. Not affiliated with Kick.
 
 ## Live API coverage

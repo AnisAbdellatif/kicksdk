@@ -195,6 +195,17 @@ fn search_results_are_read() {
     }
 }
 
+#[test]
+fn chatroom_settings_are_read() {
+    let files = named("website", "chatroom");
+    assert!(!files.is_empty());
+    for path in files {
+        let (status, body) = response(&path);
+        let s = website::parse_chatroom_settings(status, &body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        assert_eq!((s.followers_only, s.account_age, s.slow_mode), (Some(60), Some(43830), None), "{}", path.display());
+    }
+}
+
 #[cfg(feature = "webhooks")]
 #[test]
 fn webhook_bodies_are_read_by_type() {

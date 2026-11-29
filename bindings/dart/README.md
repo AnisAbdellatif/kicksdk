@@ -114,6 +114,18 @@ for (final c in Website.parseSearch(status, body)) {
 }
 ```
 
+## Chat rules
+`Website.chatroomSettingsRequest` reads a channel's chat rules (no login): slow
+mode in seconds, followers-only and minimum account age in minutes (`null` when
+off), subscribers- and emotes-only. Unofficial, so it can change.
+
+```dart
+final req = Website.chatroomSettingsRequest('xqc');
+// Send it, then:
+final s = Website.parseChatroomSettings(status, body);
+print('${s['chatroom_id']}: slow ${s['slow_mode']}, followers ${s['followers_only']}');
+```
+
 ## Live API coverage
 
 The shared core was checked against Kick on 2026-11-15: OAuth code exchange

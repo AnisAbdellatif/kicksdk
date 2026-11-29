@@ -121,6 +121,14 @@ def parse_search(status: int, body: str) -> list:
     return _call("website.parse_search", status=status, body=body)
 
 
+def chatroom_settings_request(slug: str, endpoints: E = None) -> Request:
+    return _request("website.chatroom_settings_request", slug=slug, endpoints=endpoints)
+
+
+def parse_chatroom_settings(status: int, body: str) -> dict:
+    return _call("website.parse_chatroom_settings", status=status, body=body)
+
+
 def session_request(
     session: str,
     method: str,

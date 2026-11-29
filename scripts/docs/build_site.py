@@ -176,6 +176,8 @@ cursor pages. Review the <a href="changelog.html">0.3.0 changelog</a> before upg
 <ul>
 <li><strong>Channel search:</strong> <code>search_request</code> / <code>parse_search</code> find channels by name
 (<code>kick.com/api/search</code>, no login; at least 3 characters, up to 20 channels).</li>
+<li><strong>Chat rules:</strong> <code>chatroom_settings_request</code> / <code>parse_chatroom_settings</code> read a
+channel's slow mode, followers-, subscribers- and emotes-only and minimum account age (no login).</li>
 <li><strong>Followed channels:</strong> <code>followed_request</code> / <code>parse_followed</code> page through the
 viewer's follows with their <code>session_token</code>; <code>fetchAllFollowed</code> (JS, Dart) and
 <code>fetch_all_followed</code> (Python) fetch them all.</li>

@@ -95,6 +95,7 @@ defmodule KicksdkTest do
 
     assert {:error, {:invalid, _}} = Website.session_request("sess", "GET", "/api/../x")
     assert {:ok, %{"url" => "https://kick.com/api/search?searched_word=a%20b"}} = Website.search_request("a b")
+    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/chatroom"}} = Website.chatroom_settings_request("abc")
   end
 
   test "a recorded realtime session replays through Session" do

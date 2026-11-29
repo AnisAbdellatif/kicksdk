@@ -67,12 +67,20 @@ void main() {
 
     expect(() => Website.sessionRequest('sess', 'GET', '/api/../x'), throwsA(isA<KickException>()));
     expect(Website.searchRequest('a b').url.toString(), 'https://kick.com/api/search?searched_word=a%20b');
+    expect(Website.chatroomSettingsRequest('abc').url.toString(), 'https://kick.com/api/v2/channels/abc/chatroom');
   });
 
   test('website search parses', () {
     for (final f in files('website', 'search')) {
       final (s, b) = response(f);
       expect(Website.parseSearch(s, b).first['username'], isNotNull);
+    }
+  });
+
+  test('website chatroom settings parse', () {
+    for (final f in files('website', 'chatroom')) {
+      final (s, b) = response(f);
+      expect(Website.parseChatroomSettings(s, b)['chatroom_id'], isNotNull);
     }
   });
 

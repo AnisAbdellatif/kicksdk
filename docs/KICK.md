@@ -443,7 +443,7 @@ failure is a gap, never a zero.
 | `kick.com/api/v2/channels/{slug}/leaderboards` | 200: top gifters all time (10), month (10), week (5) | Partial gift history; a cross-check |
 | `kick.com/api/v2/channels/{slug}/clips` | 200: clips with `view_count`, `likes_count`, cursor | A later clips feature |
 | `kick.com/api/v2/channels/{slug}/livestream` | 200: live stream details, `viewers` | – |
-| `kick.com/api/v2/channels/{slug}/chatroom` | 200: chat settings (followers-only, slow mode…) | Context for chat activity |
+| `kick.com/api/v2/channels/{slug}/chatroom` | 200: chat settings (followers-only, slow mode…); read by `chatroom_settings_request`, see §5.3 | Context for chat activity |
 | `kick.com/api/v2/channels/{slug}/subscribers/last` | 401 (needs a login) | – |
 | `api.kick.com/channels/:id/followers-count`, `api.kick.com/private/v0/channels/:id/viewer-count`, `…/videos/latest`, `private/v1/channels/{slug}/clips` | 404 | Gone |
 
@@ -460,6 +460,7 @@ What BetterChat and KickPlus use against the live site. *(client, 2026-10)*
 | `GET kick.com/api/v2/channels/<slug>/me` | Session | `is_moderator`, `is_broadcaster`, `is_super_admin`; 401/403 signed out |
 | `GET kick.com/api/v2/channels/followed[?cursor=N]` | Session (401 without) | Pages of 5, live first: `{channels: [{channel_id, channel_slug, user_username, is_live, viewer_count, session_title, category_name, profile_picture}], nextCursor}`; recorded 2026-11-29 (`fixtures/website/`); `nextCursor` is an offset, `session_title` null when offline |
 | `GET kick.com/api/search?searched_word=Q` | None | Up to 20 channels: `{channels: [{id, user_id, slug, isLive, followers_count, verified, playback_url, user: {username, profilePic}}], categories, livestreams}`; 400 `Please enter at least 3 characters` for shorter queries; `playback_url` is signed; recorded 2026-11-29 (`fixtures/website/`) |
+| `GET kick.com/api/v2/channels/<slug>/chatroom` | None | Chat rules: `{id (chatroom id), slow_mode: {enabled, message_interval}, subscribers_mode: {enabled}, followers_mode: {enabled, min_duration}, emotes_mode: {enabled}, account_age: {enabled, min_duration}, pinned_message, show_quick_emotes, show_banners, gifts_enabled, gifts_week_enabled, gifts_month_enabled}` (the last five `{enabled}`). Units inferred: `message_interval` seconds, `min_duration` minutes (43830 seen for account age: exactly 1/12 of 365.25 days). **404** `Channel not found.` for an unknown slug; recorded 2026-11-29 (`fixtures/website/`) |
 | `POST kick.com/api/v2/channels/<slug>/bans` | Session | Ban `{permanent: true, banned_username, reason: null}`, timeout `{permanent: false, banned_username, reason: null, duration: <minutes>}` |
 | `DELETE kick.com/api/v2/channels/<slug>/bans/<username>` | Session | Lift a ban or timeout |
 | `DELETE kick.com/api/v2/chatrooms/<chatroom id>/messages/<message id>` | Session | Delete a message (needs the **chatroom** id) |
