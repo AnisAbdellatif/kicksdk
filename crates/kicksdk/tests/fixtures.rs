@@ -520,3 +520,21 @@ fn hls_playlists_are_read() {
         );
     }
 }
+
+#[test]
+fn recommendations_are_read() {
+    let (status, body) = response(&named("website", "recommended-sidebar")[0]);
+    let live = website::parse_sidebar(status, &body).unwrap();
+    assert!(live.len() > 1 && live.iter().all(|c| c.live && c.title.is_some() && c.thumbnail.is_some()));
+    let (status, body) = response(&named("website", "similar-channels")[0]);
+    let similar = website::parse_similar(status, &body).unwrap();
+    assert!(!similar.is_empty());
+    // A streamer who hides the count: Kick still sends one, the parser drops it.
+    assert!(similar.iter().any(|c| c.viewers.is_none() && c.live));
+    assert!(similar.iter().any(|c| c.viewers.is_some()));
+    let (status, body) = response(&named("website", "featured")[0]);
+    let featured = website::parse_featured(status, &body).unwrap();
+    assert!(featured.len() > 1 && featured.iter().all(|c| c.live && c.viewers.is_some()));
+    let (status, body) = response(&named("website", "recommendations-unauthorized")[0]);
+    assert!(website::parse_sidebar(status, &body).is_err());
+}

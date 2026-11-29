@@ -102,6 +102,33 @@ defmodule KicksdkTest do
     assert {:error, {:status, 404, _}} = Website.parse_channel_links(status, body)
   end
 
+  test "website recommendations" do
+    [path] = files("website", "recommended-sidebar")
+    {status, body} = response(path)
+    assert {:ok, [%{"live" => true} | _] = live} = Website.parse_sidebar(status, body)
+    assert length(live) > 1
+
+    [path] = files("website", "similar-channels")
+    {status, body} = response(path)
+    assert {:ok, similar} = Website.parse_similar(status, body)
+    assert Enum.any?(similar, &(&1["viewers"] == nil and &1["live"]))
+
+    assert {:ok, %{"url" => url}} = Website.similar_request("s", [7, 9], "en", 3)
+    assert url ==
+             "https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=7,9&limit=3"
+
+    [path] = files("website", "featured")
+    {status, body} = response(path)
+    assert {:ok, [_, _ | _]} = Website.parse_featured(status, body)
+
+    assert {:ok, %{"url" => "https://web.kick.com/api/v1/livestreams/featured?language=en"}} =
+             Website.featured_request()
+
+    [path] = files("website", "recommendations-unauthorized")
+    {status, body} = response(path)
+    assert {:error, {:status, 403, _}} = Website.parse_sidebar(status, body)
+  end
+
   test "website channels give the chatroom and followers" do
     for path <- files("v2") do
       {status, body} = response(path)

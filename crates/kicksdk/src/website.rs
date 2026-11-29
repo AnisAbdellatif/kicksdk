@@ -614,6 +614,148 @@ pub fn thumbnail_url(endpoints: &Endpoints, channel_id: ChannelId, height: u32) 
     Ok(format!("{root}/channels/{channel_id}/thumbnail.jpeg?height={height}"))
 }
 
+/// One channel in a recommendation answer ([`sidebar_request`], [`similar_request`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct RecommendedChannel {
+    /// The channel id.
+    pub channel_id: ChannelId,
+    /// The channel's slug.
+    pub slug: String,
+    /// The streamer's username.
+    pub username: Option<String>,
+    /// Profile picture URL.
+    pub profile_picture: Option<String>,
+    /// Whether the channel is live now (always true in a sidebar answer).
+    pub live: bool,
+    /// Viewer count when live; `None` when the streamer hides it (`show_view_count: false`).
+    pub viewers: Option<u64>,
+    /// Stream title, when live.
+    pub title: Option<String>,
+    /// Category name, when live.
+    pub category: Option<String>,
+    /// Preview image URL, when live.
+    pub thumbnail: Option<String>,
+}
+
+fn web_v1(endpoints: &Endpoints, path: &str) -> String {
+    let root = endpoints.realtime.strip_suffix("/realtime").unwrap_or(&endpoints.realtime);
+    format!("{root}/{path}")
+}
+
+fn recommendations(endpoints: &Endpoints, path: &str) -> String {
+    web_v1(endpoints, &format!("recommendations/{path}"))
+}
+
+fn lang(code: &str) -> Result<&str, Error> {
+    if code.is_empty() || !code.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        return Err(Error::Invalid(format!("language code {code:?}")));
+    }
+    Ok(code)
+}
+
+/// The live channels kick.com's left sidebar recommends
+/// (`GET web.kick.com/api/v1/recommendations/livestreams/sidebar?lang_code=…`).
+/// Needs a session: no session answers 403. `lang_code` is e.g. `en`.
+pub fn sidebar_request(endpoints: &Endpoints, session: &str, lang_code: &str) -> Result<Request, Error> {
+    let url = recommendations(endpoints, &format!("livestreams/sidebar?lang_code={}", lang(lang_code)?));
+    acting(Request::new(Method::Get, url), session)
+}
+
+/// The featured live channels kick.com shows a signed-out visitor in its
+/// sidebar (`GET web.kick.com/api/v1/livestreams/featured?language=…`).
+/// Needs no session. `language` is e.g. `en`.
+pub fn featured_request(endpoints: &Endpoints, language: &str) -> Result<Request, Error> {
+    Ok(Request::new(Method::Get, web_v1(endpoints, &format!("livestreams/featured?language={}", lang(language)?))))
+}
+
+/// Reads a [`featured_request`] answer: the same cards as [`parse_sidebar`].
+pub fn parse_featured(status: u16, body: &str) -> Result<Vec<RecommendedChannel>, Error> {
+    parse_sidebar(status, body)
+}
+
+/// Reads a [`sidebar_request`] answer.
+pub fn parse_sidebar(status: u16, body: &str) -> Result<Vec<RecommendedChannel>, Error> {
+    let v = http::json(status, body)?;
+    let list = get(&v, "data")
+        .and_then(|d| get(d, "livestreams"))
+        .and_then(Value::as_array)
+        .ok_or_else(|| Error::shape("no `data.livestreams` array"))?;
+    Ok(list
+        .iter()
+        .filter_map(|s| {
+            let c = get(s, "channel")?;
+            Some(RecommendedChannel {
+                channel_id: uint(c, "id").map(ChannelId)?,
+                slug: string(c, "slug")?,
+                username: string(c, "username"),
+                profile_picture: string(c, "profile_pic"),
+                live: true,
+                viewers: shown_viewers(s),
+                title: string(s, "title"),
+                category: get(s, "category").and_then(|c| string(c, "name")),
+                thumbnail: get(s, "thumbnail").and_then(|t| string(t, "src")),
+            })
+        })
+        .collect())
+}
+
+/// Channels like the given ones
+/// (`GET web.kick.com/api/v1/recommendations/channels/similar?channel_ids=…&limit=…`).
+/// Needs a session. `limit` is Kick's page size (kick.com asks 5).
+pub fn similar_request(
+    endpoints: &Endpoints,
+    session: &str,
+    lang_code: &str,
+    channel_ids: &[ChannelId],
+    limit: u32,
+) -> Result<Request, Error> {
+    if channel_ids.is_empty() {
+        return Err(Error::Invalid("no channel ids".into()));
+    }
+    let ids = channel_ids.iter().map(|c| c.to_string()).collect::<Vec<_>>().join(",");
+    let url = recommendations(
+        endpoints,
+        &format!("channels/similar?lang_code={}&channel_ids={ids}&limit={limit}", lang(lang_code)?),
+    );
+    acting(Request::new(Method::Get, url), session)
+}
+
+/// Reads a [`similar_request`] answer. A channel that is not live has no
+/// `livestream` card: `live` is false and the stream fields are `None`.
+pub fn parse_similar(status: u16, body: &str) -> Result<Vec<RecommendedChannel>, Error> {
+    let v = http::json(status, body)?;
+    let list = get(&v, "data")
+        .and_then(|d| get(d, "channels"))
+        .and_then(Value::as_array)
+        .ok_or_else(|| Error::shape("no `data.channels` array"))?;
+    Ok(list
+        .iter()
+        .filter_map(|c| {
+            let s = get(c, "livestream").filter(|s| s.is_object());
+            Some(RecommendedChannel {
+                channel_id: uint(c, "id").map(ChannelId)?,
+                slug: string(c, "slug")?,
+                username: string(c, "username"),
+                profile_picture: string(c, "profile_pic"),
+                live: s.is_some(),
+                viewers: s.and_then(shown_viewers),
+                title: s.and_then(|s| string(s, "title")),
+                category: s.and_then(|s| get(s, "category")).and_then(|c| string(c, "name")),
+                thumbnail: s.and_then(|s| get(s, "thumbnail")).and_then(|t| string(t, "src")),
+            })
+        })
+        .collect())
+}
+
+// Kick sends a count even for a stream whose owner hides it; honour the flag.
+fn shown_viewers(stream: &Value) -> Option<u64> {
+    if boolean(stream, "show_view_count") == Some(false) {
+        return None;
+    }
+    uint(stream, "viewer_count")
+}
+
 /// One emote, as [`parse_emotes`] returns it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[non_exhaustive]

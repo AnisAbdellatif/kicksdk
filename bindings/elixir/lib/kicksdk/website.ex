@@ -245,6 +245,47 @@ defmodule Kicksdk.Website do
   def parse_channel_links(status, body),
     do: Kicksdk.call("website.parse_channel_links", %{status: status, body: body})
 
+  @doc "The featured live channels signed-out visitors see (no session)."
+  @spec featured_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def featured_request(language \\ "en", endpoints \\ nil),
+    do: Kicksdk.call_request("website.featured_request", %{language: language}, endpoints)
+
+  @doc "Reads a featured channels answer."
+  @spec parse_featured(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_featured(status, body),
+    do: Kicksdk.call("website.parse_featured", %{status: status, body: body})
+
+  @doc "The live channels kick.com's sidebar recommends (needs a session)."
+  @spec sidebar_request(String.t(), String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def sidebar_request(session, lang_code \\ "en", endpoints \\ nil),
+    do:
+      Kicksdk.call_request(
+        "website.sidebar_request",
+        %{session: session, lang_code: lang_code},
+        endpoints
+      )
+
+  @doc "Reads a sidebar recommendations answer."
+  @spec parse_sidebar(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_sidebar(status, body),
+    do: Kicksdk.call("website.parse_sidebar", %{status: status, body: body})
+
+  @doc "Channels similar to `channel_ids` (needs a session)."
+  @spec similar_request(String.t(), [integer()], String.t(), pos_integer(), Kicksdk.endpoints()) ::
+          Kicksdk.result(map())
+  def similar_request(session, channel_ids, lang_code \\ "en", limit \\ 5, endpoints \\ nil),
+    do:
+      Kicksdk.call_request(
+        "website.similar_request",
+        %{session: session, channel_ids: channel_ids, lang_code: lang_code, limit: limit},
+        endpoints
+      )
+
+  @doc "Reads a similar channels answer."
+  @spec parse_similar(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_similar(status, body),
+    do: Kicksdk.call("website.parse_similar", %{status: status, body: body})
+
   @doc "Reads a followed channels answer."
   @spec parse_followed(integer(), binary()) :: Kicksdk.result(map())
   def parse_followed(status, body),

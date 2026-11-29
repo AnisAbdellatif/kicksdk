@@ -103,6 +103,25 @@ def test_channel_socials_and_links() -> None:
     assert e.value.status == 404
 
 
+def test_recommendations() -> None:
+    (p,) = files("website", "recommended-sidebar")
+    live = website.parse_sidebar(*response(p))
+    assert len(live) > 1 and live[0]["live"] is True
+    (p,) = files("website", "similar-channels")
+    assert any(c["viewers"] is None and c["live"] for c in website.parse_similar(*response(p)))
+    assert website.similar_request("s", [7, 9], limit=3).url == (
+        "https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=7,9&limit=3"
+    )
+    assert website.sidebar_request("s").url.endswith("/recommendations/livestreams/sidebar?lang_code=en")
+    (p,) = files("website", "featured")
+    assert len(website.parse_featured(*response(p))) > 1
+    assert website.featured_request().url == "https://web.kick.com/api/v1/livestreams/featured?language=en"
+    (p,) = files("website", "recommendations-unauthorized")
+    with pytest.raises(KickError) as e:
+        website.parse_sidebar(*response(p))
+    assert e.value.status == 403
+
+
 def test_webhook_signatures() -> None:
     d = FIXTURES / "signing"
     pem, body = (d / "test-public-key.pem").read_text(encoding="utf-8"), (d / "body.json").read_text(encoding="utf-8")

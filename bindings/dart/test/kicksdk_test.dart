@@ -112,6 +112,29 @@ void main() {
     expect(() => Website.parseChannelLinks(ms, mb), throwsA(isA<KickException>()));
   });
 
+  test('website recommendations parse', () {
+    final (ss, sb) = response(files('website', 'recommended-sidebar').single);
+    final live = Website.parseSidebar(ss, sb);
+    expect(live.length, greaterThan(1));
+    expect(live.first, containsPair('live', true));
+    final (ms, mb) = response(files('website', 'similar-channels').single);
+    final similar = Website.parseSimilar(ms, mb);
+    expect(similar.any((c) => c['viewers'] == null && c['live'] == true), isTrue);
+    expect(
+      Website.similarRequest('s', [7, 9], limit: 3).url.toString(),
+      'https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=7,9&limit=3',
+    );
+    expect(
+      Website.sidebarRequest('s').url.toString(),
+      'https://web.kick.com/api/v1/recommendations/livestreams/sidebar?lang_code=en',
+    );
+    final (fs, fb) = response(files('website', 'featured').single);
+    expect(Website.parseFeatured(fs, fb).length, greaterThan(1));
+    expect(Website.featuredRequest().url.toString(), 'https://web.kick.com/api/v1/livestreams/featured?language=en');
+    final (us, ub) = response(files('website', 'recommendations-unauthorized').single);
+    expect(() => Website.parseSidebar(us, ub), throwsA(isA<KickException>()));
+  });
+
   test('website search parses', () {
     for (final f in files('website', 'search')) {
       final (s, b) = response(f);
