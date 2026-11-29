@@ -35,6 +35,15 @@ defmodule Kicksdk.Events do
         else: Native.parse_content(text, combine)
       )
 
+  @doc ~s[As `parse_content/2`, plus `"mention"` (`"username"`, no `@`) and `"link"` (`"url"`) parts. `ArgumentError` if it is not UTF-8.]
+  @spec parse_content_rich(String.t(), boolean()) :: [map()]
+  def parse_content_rich(text, combine \\ false) do
+    case Kicksdk.call("content.parse_rich", %{text: text, combine: combine}) do
+      {:ok, parts} -> parts
+      {:error, {_, message}} -> raise ArgumentError, message
+    end
+  end
+
   @doc "An emote's image URL: `{:ok, url}`, or `{:error, {:invalid, what}}` for an id that is not digits."
   @spec emote_url(String.t()) :: Kicksdk.result(String.t())
   def emote_url(id), do: Native.emote_url(id)

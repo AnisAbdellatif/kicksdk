@@ -26,6 +26,11 @@ def test_events_are_typed_and_unknown_ones_kept() -> None:
     assert host["type"] == "host" and host["viewers"] == 3
     assert events.parse("New", "{}") == {"type": "unknown", "name": "New"}
     assert content.parse("[emote:1:X] [emote:1:X]", combine=True)[0]["count"] == 2
+    assert content.parse_rich("@a https://x.y") == [
+        {"type": "mention", "username": "a"},
+        {"type": "text", "text": " "},
+        {"type": "link", "url": "https://x.y"},
+    ]
 
 
 def test_requests_and_endpoints() -> None:

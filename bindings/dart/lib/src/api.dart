@@ -55,6 +55,10 @@ abstract final class Content {
   static List<Json> parse(String text, {bool combine = false}) =>
       (native.call('content.parse', {'text': text, 'combine': combine}) as List).cast<Json>();
 
+  /// As [parse], plus `{"type": "mention", "username"}` and `{"type": "link", "url"}` parts.
+  static List<Json> parseRich(String text, {bool combine = false}) =>
+      (native.call('content.parse_rich', {'text': text, 'combine': combine}) as List).cast<Json>();
+
   /// An emote's image.
   static String emoteUrl(String id) => native.call('content.emote_url', {'id': id}) as String;
 }

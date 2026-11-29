@@ -29,6 +29,11 @@ test('emotes are split out and combined', () => {
     { type: 'text', text: 'a ' },
     { type: 'emote', id: '1', name: 'X', count: 2 }
   ]);
+  assert.deepEqual(sdk.parseContentRich('@a https://x.y', false), [
+    { type: 'mention', username: 'a' },
+    { type: 'text', text: ' ' },
+    { type: 'link', url: 'https://x.y' }
+  ]);
   assert.equal(sdk.emoteUrl('37226'), 'https://files.kick.com/emotes/37226/fullsize');
 });
 

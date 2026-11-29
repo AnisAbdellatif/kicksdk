@@ -59,7 +59,7 @@ only on kick.com - a page there or an extension's content script. Elsewhere,
 relay through a server.
 
 Everything else - `channelRequest` / `parseChannel`, `historyRequest`,
-`livestreamsRequests`, `verifyWebhook`, `parseEvent`, `parseContent`, … -
+`livestreamsRequests`, `verifyWebhook`, `parseEvent`, `parseContent`, `parseContentRich`, … -
 returns plain request objects for your `fetch` and parses what comes back.
 Parsers throw an `Error` with a `status` when Kick answered with an error,
 and an `excerpt`: the start of Kick's answer, which often says why

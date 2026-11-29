@@ -12,6 +12,9 @@
 - `website::send_request` without a reply target is documented and tested as a plain message (`type: "message"`, no `metadata`); still unverified against Kick.
 - `fetchAllFollowed` / `fetch_all_followed` helper in JS, Python (aio), and Dart (io) for paginating all followed channels.
 
+### Content
+- `content::parse_rich` (`parseContentRich`, `parse_rich`, `parseRich`, `parse_content_rich`): `parse` plus `mention` and `link` parts; `parse` is unchanged.
+
 ## 0.3.0
 
 Kick's public API, brought up to date with its docs and spec (2026-11-15).
