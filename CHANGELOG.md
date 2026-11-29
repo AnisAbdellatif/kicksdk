@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Website API
+- `website::followed_request` and `website::parse_followed` (`GET /api/v2/channels/followed`).
+- `website::session_request` (generic validated builder for kick.com website endpoints) and `website::parse_json`.
+
 ## 0.3.0
 
 Kick's public API, brought up to date with its docs and spec (2026-11-15).

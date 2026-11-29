@@ -458,6 +458,7 @@ What BetterChat and KickPlus use against the live site. *(client, 2026-10)*
 | `GET kick.com/api/v2/channels/<channel id>/messages` | None | Recent chat (`data.messages`, newest first) and `data.pinned_message` (the pin event's shape plus `finish_at`). Note: by **channel id**, not slug |
 | `GET kick.com/api/v2/channels/<slug>/users/<username>` | None | A user as the channel sees them: `following_since`, `subscribed_for`, `is_moderator`, `banned`, badges. **404** when the channel does not know the name (BetterChat uses it to tell `@user` from `@word`) |
 | `GET kick.com/api/v2/channels/<slug>/me` | Session | `is_moderator`, `is_broadcaster`, `is_super_admin`; 401/403 signed out |
+| `GET kick.com/api/v2/channels/followed[?cursor=N]` | Session | `{channels: [{channel_slug, user_username, is_live, viewer_count, session_title, category_name, profile_picture}], nextCursor}`; unverified shape (no recording yet) |
 | `POST kick.com/api/v2/channels/<slug>/bans` | Session | Ban `{permanent: true, banned_username, reason: null}`, timeout `{permanent: false, banned_username, reason: null, duration: <minutes>}` |
 | `DELETE kick.com/api/v2/channels/<slug>/bans/<username>` | Session | Lift a ban or timeout |
 | `DELETE kick.com/api/v2/chatrooms/<chatroom id>/messages/<message id>` | Session | Delete a message (needs the **chatroom** id) |
@@ -475,6 +476,34 @@ What BetterChat and KickPlus use against the live site. *(client, 2026-10)*
   on `kick.com/api/v2/channels/<slug>`, while `User-Agent: Mozilla/5.0` (or
   curl's own) passed. A client that is not a browser should not pretend to be
   one. *(2026-10-13)*
+
+### 5.4 Other session endpoints (unverified)
+
+Community list from [fb-sean/kick-website-endpoints](https://github.com/fb-sean/kick-website-endpoints)
+(last updated 2025-03). Untested, may be deprecated or gone, and using them is a
+grey area under Kick's terms. Reachable via `website::session_request`.
+
+| Method | Path | What |
+|---|---|---|
+| `GET` | `/api/v1/user` | Signed-in user profile |
+| `GET` | `/api/v1/channels/{channel}/followers` | Channel follower list |
+| `POST` | `/api/v1/channels/{channel}/mute-user` | Mute a user in channel |
+| `POST` | `/api/v1/message-react` | React to a chat message |
+| `GET` | `/api/v1/subscriptions` | Viewer's active subscriptions |
+| `GET` | `/api/v1/subscriptions/subscribers` | Channel's subscribers |
+| `POST` | `/api/v1/subcategories/{subcategory}/toggle-follow` | Follow/unfollow category |
+| `POST` | `/api/v2/channels/{channel}/follow` | Follow a channel |
+| `DELETE` | `/api/v2/channels/{channel}/follow` | Unfollow a channel |
+| `GET` | `/api/v2/channels/{channel}/polls` | Channel polls |
+| `POST` | `/api/v2/channels/{channel}/polls` | Create a poll |
+| `DELETE` | `/api/v2/channels/{channel}/polls` | Delete a poll |
+| `POST` | `/api/v2/channels/{channel}/polls/vote` | Vote in a poll |
+| `GET` | `/api/v2/channels/feed-activities` | Notifications and feed activities |
+| `GET` | `/api/v2/channels/{channel}/leaderboards` | Channel leaderboards |
+| `GET` | `/api/internal/v1/channels/{channel}/chatroom/rules` | Chatroom rules |
+| `PUT` | `/api/internal/v1/channels/{channel}/chatroom/rules` | Update chatroom rules |
+| `PUT` | `/api/internal/v1/channels/{channel}/chatroom/settings` | Chatroom settings |
+| `GET` | `/api/internal/v1/user/moderators` | Channels the user moderates |
 
 ## 6. Realtime chat feed
 

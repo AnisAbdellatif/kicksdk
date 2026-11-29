@@ -4,7 +4,8 @@
 //! a grey area under Kick's terms. Treat a failure as a gap, never a zero.
 //! They are here because some things exist nowhere else: the **chatroom id**
 //! (which chat needs), the **follower total**, chat history and the pinned
-//! message, and acting as a viewer (moderating, sending).
+//! message, followed channels ([`followed_request`]), acting as a viewer
+//! (moderating, sending), and any other session endpoint via [`session_request`].
 //!
 //! Reading needs nothing. Acting needs the viewer's session: kick.com keeps it
 //! in the `session_token` cookie and sends it as a bearer token, and so do the
@@ -405,6 +406,104 @@ pub fn parse_action(status: u16, body: &str) -> Result<(), Error> {
     }
 }
 
+/// One channel the signed-in viewer follows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct FollowedChannel {
+    /// The channel's slug.
+    pub slug: String,
+    /// The streamer's username.
+    pub username: Option<String>,
+    /// Whether the channel is live now.
+    pub live: bool,
+    /// Viewer count when live.
+    pub viewers: Option<u64>,
+    /// Stream title.
+    pub title: Option<String>,
+    /// Category name.
+    pub category: Option<String>,
+    /// Profile picture URL.
+    pub profile_picture: Option<String>,
+}
+
+/// One page of followed channels.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct Followed {
+    /// Followed channels on this page.
+    pub channels: Vec<FollowedChannel>,
+    /// Pass back as `cursor` for the next page; `None` on the last page.
+    pub next_cursor: Option<u64>,
+}
+
+/// Requests the signed-in viewer's followed channels (`GET /api/v2/channels/followed`).
+pub fn followed_request(endpoints: &Endpoints, session: &str, cursor: Option<u64>) -> Result<Request, Error> {
+    let url = match cursor {
+        Some(c) => v2(endpoints, &format!("/channels/followed?cursor={c}")),
+        None => v2(endpoints, "/channels/followed"),
+    };
+    acting(Request::new(Method::Get, url), session)
+}
+
+/// Reads a [`followed_request`] answer.
+pub fn parse_followed(status: u16, body: &str) -> Result<Followed, Error> {
+    let v = http::json(status, body)?;
+    let channels_val =
+        get(&v, "channels").and_then(Value::as_array).ok_or_else(|| Error::shape("no `channels` array"))?;
+    let channels = channels_val
+        .iter()
+        .filter_map(|c| {
+            Some(FollowedChannel {
+                slug: string(c, "channel_slug")?,
+                username: string(c, "user_username"),
+                live: boolean(c, "is_live").unwrap_or(false),
+                viewers: uint(c, "viewer_count"),
+                title: string(c, "session_title"),
+                category: string(c, "category_name"),
+                profile_picture: string(c, "profile_picture"),
+            })
+        })
+        .collect();
+    Ok(Followed { channels, next_cursor: uint(&v, "nextCursor") })
+}
+
+/// Generic escape hatch for calling any kick.com website endpoint with a viewer session.
+///
+/// `path` must start with `"/api/"` and cannot contain `".."` (directory traversal),
+/// `"//"`, `"\\"`, `"#"`, `"@"`, whitespace, or control characters. Query strings
+/// (`"?a=b"`) are allowed.
+pub fn session_request(
+    endpoints: &Endpoints,
+    session: &str,
+    method: Method,
+    path: &str,
+    body: Option<&Value>,
+) -> Result<Request, Error> {
+    if !path.starts_with("/api/") {
+        return Err(Error::Invalid(format!("path must start with /api/, got {path:?}")));
+    }
+    if path.contains("..")
+        || path.contains("//")
+        || path.contains('\\')
+        || path.contains('#')
+        || path.contains('@')
+        || path.chars().any(|c| c.is_whitespace() || c.is_control())
+    {
+        return Err(Error::Invalid(format!("path {path:?} contains forbidden characters")));
+    }
+    let url = format!("{}{path}", endpoints.website);
+    let mut req = Request::new(method, url);
+    if let Some(b) = body {
+        req = req.json(b);
+    }
+    acting(req, session)
+}
+
+/// Reads a [`session_request`] answer as JSON.
+pub fn parse_json(status: u16, body: &str) -> Result<Value, Error> {
+    http::json(status, body)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -466,5 +565,74 @@ mod tests {
         assert_eq!(r.url, "https://kick.com/api/v2/channels/some.channel/users/a%2Fb");
         let r = delete_message_request(&e, "s", ChatroomId(1), "m-1").unwrap();
         assert_eq!(r.url, "https://kick.com/api/v2/chatrooms/1/messages/m-1");
+    }
+
+    #[test]
+    fn followed_channels_and_session_requests() {
+        let e = Endpoints::default();
+        let r = followed_request(&e, "sess", None).unwrap();
+        assert_eq!(r.url, "https://kick.com/api/v2/channels/followed");
+        assert!(r.headers.contains(&("authorization".into(), "Bearer sess".into())));
+        assert!(r.headers.contains(&("x-app-platform".into(), "web".into())));
+        let r = followed_request(&e, "sess", Some(42)).unwrap();
+        assert_eq!(r.url, "https://kick.com/api/v2/channels/followed?cursor=42");
+
+        let body = r#"{"channels":[{"channel_slug":"a","user_username":"A","is_live":true,"viewer_count":"12","session_title":"t","category_name":"Just Chatting","profile_picture":null},{"is_live":false}],"nextCursor":24}"#;
+        let f = parse_followed(200, body).unwrap();
+        assert_eq!(f.channels.len(), 1);
+        assert_eq!(
+            f.channels[0],
+            FollowedChannel {
+                slug: "a".into(),
+                username: Some("A".into()),
+                live: true,
+                viewers: Some(12),
+                title: Some("t".into()),
+                category: Some("Just Chatting".into()),
+                profile_picture: None,
+            }
+        );
+        assert_eq!(f.next_cursor, Some(24));
+
+        let body_null = r#"{"channels":[{"channel_slug":"a"}],"nextCursor":null}"#;
+        let f = parse_followed(200, body_null).unwrap();
+        assert_eq!(f.next_cursor, None);
+
+        assert!(parse_followed(200, r#"{"nextCursor":1}"#).is_err());
+        assert_eq!(parse_followed(401, "{}").unwrap_err().status(), Some(401));
+
+        let r = session_request(&e, "sess", Method::Get, "/api/v1/user", None).unwrap();
+        assert_eq!(r.url, "https://kick.com/api/v1/user");
+        assert_eq!(r.method, Method::Get);
+        assert!(r.headers.contains(&("authorization".into(), "Bearer sess".into())));
+        assert!(r.headers.contains(&("x-app-platform".into(), "web".into())));
+
+        let r = session_request(&e, "sess", Method::Get, "/api/v2/channels/x/followers?page=2", None).unwrap();
+        assert_eq!(r.url, "https://kick.com/api/v2/channels/x/followers?page=2");
+
+        for bad in [
+            "",
+            "api/v1/user",
+            "/api/../x",
+            "//evil.com/api",
+            "/api/v1/a b",
+            "/api/v1/x#y",
+            "/api/v1/x@y",
+            "/api\\x",
+            "/api/v1/x\r\ny",
+        ] {
+            assert!(session_request(&e, "sess", Method::Get, bad, None).is_err(), "{bad:?}");
+        }
+
+        let body_val = json!({"hello": "world"});
+        let r = session_request(&e, "sess", Method::Post, "/api/v1/test", Some(&body_val)).unwrap();
+        assert_eq!(r.method, Method::Post);
+        assert_eq!(r.body.as_deref(), Some(r#"{"hello":"world"}"#));
+
+        assert!(session_request(&e, "sess\r\nx: y", Method::Get, "/api/v1/user", None).is_err());
+
+        let j = parse_json(200, r#"{"ok":true}"#).unwrap();
+        assert_eq!(j["ok"], true);
+        assert_eq!(parse_json(404, "{}").unwrap_err().status(), Some(404));
     }
 }

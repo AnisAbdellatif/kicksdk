@@ -46,7 +46,7 @@
 //! JSON): the type header is not signed, so that is a mismatched header or
 //! a body Kick changed, not a forgery.
 
-use crate::http::{Endpoints, Error};
+use crate::http::{Endpoints, Error, Method};
 use crate::ids::{ChannelId, ChatroomId, UserId};
 use crate::public_api::{ads, channels, chat, drops, moderation, rewards};
 use crate::{content, events, public_api, realtime, website};
@@ -603,6 +603,28 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_action(s, b))
         }
+        "website.followed_request" => {
+            ok(website::followed_request(&a.endpoints()?, a.str("session")?, a.opt_u64("cursor")?))
+        }
+        "website.parse_followed" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_followed(s, b))
+        }
+        "website.session_request" => {
+            let method = match a.str("method")?.to_ascii_uppercase().as_str() {
+                "GET" => Method::Get,
+                "POST" => Method::Post,
+                "DELETE" => Method::Delete,
+                "PATCH" => Method::Patch,
+                _ => return Err(DispatchError::call("`method` must be GET, POST, DELETE or PATCH")),
+            };
+            let body = a.0.get("body").filter(|v| !v.is_null());
+            ok(website::session_request(&a.endpoints()?, a.str("session")?, method, a.str("path")?, body))
+        }
+        "website.parse_json" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_json(s, b))
+        }
 
         #[cfg(feature = "oauth")]
         "oauth.pkce" => {
@@ -886,6 +908,10 @@ pub const FUNCTIONS: &[&str] = &[
     "website.unpin_request",
     "website.send_request",
     "website.parse_action",
+    "website.followed_request",
+    "website.parse_followed",
+    "website.session_request",
+    "website.parse_json",
     #[cfg(feature = "oauth")]
     "oauth.pkce",
     #[cfg(feature = "oauth")]
@@ -1090,6 +1116,23 @@ mod tests {
         assert!(up(json!([{"claim_id": "c", "external_status": "done"}])).is_ok());
         assert_eq!(up(json!([{"claim_id": "c"}])).unwrap_err().kind, "call");
         assert_eq!(up(json!([])).unwrap_err().kind, "invalid");
+
+        let r = call("website.followed_request", &json!({"session": "s", "cursor": 12})).unwrap();
+        assert_eq!(r["url"], "https://kick.com/api/v2/channels/followed?cursor=12");
+        let r = call(
+            "website.session_request",
+            &json!({"session": "s", "method": "post", "path": "/api/v1/user", "body": {"x": 1}}),
+        )
+        .unwrap();
+        assert_eq!(r["method"], "POST");
+        assert_eq!(r["url"], "https://kick.com/api/v1/user");
+        assert_eq!(r["body"], r#"{"x":1}"#);
+        assert_eq!(
+            call("website.session_request", &json!({"session": "s", "method": "INVALID", "path": "/api/v1/user"}))
+                .unwrap_err()
+                .kind,
+            "call"
+        );
     }
 
     #[test]
