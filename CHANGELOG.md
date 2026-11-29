@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## 0.4.0-beta.4
 ### Website API
 - `WebsiteChannel` gains `language` (`Arabic`), `language_code` (`ar`) and `category_tags` (the live stream's first category's tags), all only while live. `verified` was already there. The stream's own `tags` are not read: they were empty in every recording, so their shape is unknown. Recorded 2026-09-24, re-checked 2026-11-29.
 - `WebsiteChannel` gains `instagram`, `twitter`, `youtube`, `discord`, `tiktok` and `facebook` (the owner's socials as typed; Kick's `""` for an unset one reads as none). Recorded 2026-11-29.

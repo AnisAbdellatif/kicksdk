@@ -4,7 +4,7 @@ members = ["crates/kicksdk", "crates/kicksdk-wasm", "crates/kicksdk-nif", "crate
 default-members = ["crates/kicksdk", "crates/kicksdk-ffi", "crates/kicksdk-nif"]
 
 [workspace.package]
-version = "0.4.0-beta.3"
+version = "0.4.0-beta.4"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
@@ -12,7 +12,7 @@ repository = "https://github.com/AnisAbdellatif/kicksdk"
 authors = ["Anis Abdellatif"]
 
 [workspace.dependencies]
-kicksdk = { path = "crates/kicksdk", version = "0.4.0-beta.3" }
+kicksdk = { path = "crates/kicksdk", version = "0.4.0-beta.4" }
 serde = { version = "1", features = ["derive"] }
 # No preserve_order here: it would be forced on every user of the core.
 # kicksdk's `dispatch` feature and the WebAssembly crate turn it on.
