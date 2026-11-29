@@ -1,0 +1,27 @@
+{
+  "elapsed_ms": 0,
+  "kind": "http",
+  "recorded_at": "2026-11-29T00:00:00.000Z",
+  "request": {
+    "json": null,
+    "method": "GET",
+    "params": {
+      "ids[]": [
+        900000001,
+        900000002,
+        900000003
+      ]
+    },
+    "url": "https://kick.com/seg-1"
+  },
+  "response": {
+    "body": "[{\"livestream_id\":900000001,\"viewers\":127226,\"show_view_count\":true},{\"livestream_id\":900000002,\"viewers\":81735,\"show_view_count\":true},{\"livestream_id\":900000003,\"viewers\":70279,\"show_view_count\":true}]",
+    "headers": [
+      [
+        "content-type",
+        "application/json"
+      ]
+    ],
+    "status": 200
+  }
+}

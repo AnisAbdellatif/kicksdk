@@ -437,7 +437,7 @@ failure is a gap, never a zero.
 |---|---|---|
 | `api.kick.com/private/v1/channels/{slug}` | 200, no auth | Fallback follower source: its count was **0.06% higher than v2's** at almost the same moment, and it uses **opaque string ids** (`channel_…`, `user_…`). A channel's follower history must come from one source only |
 | `api.kick.com/private/v1/livestreams` | 200: all live streams by viewers, 20 per page, cursor | Rankings (the official `/livestreams` is preferred) |
-| `kick.com/current-viewers?ids[]=` | 200: `[{livestream_id, viewers, show_view_count}]` | Several streams' viewers in one call |
+| `kick.com/current-viewers?ids[]=` | 200: `[{livestream_id, viewers, show_view_count}]` | Several streams' viewers in one call; in kicksdk, see §5.3 |
 | `kick.com/api/v2/channels/{slug}/videos` | 200: the last ~27 days of streams; `duration` in **milliseconds**; `viewer_count` **0 for every finished stream** | Airtime and category history from before tracking |
 | `kick.com/api/v1/channels/{slug}` | 200 (51 KB): the same past streams, `followersCount` equal to v2's | Alternative to the above |
 | `kick.com/api/v2/channels/{slug}/leaderboards` | 200: top gifters all time (10), month (10), week (5) | Partial gift history; a cross-check |
@@ -460,6 +460,7 @@ What BetterChat and KickPlus use against the live site. *(client, 2026-10)*
 | `GET kick.com/api/v2/channels/<slug>/me` | Session | `is_moderator`, `is_broadcaster`, `is_super_admin`; 401/403 signed out |
 | `GET kick.com/api/v2/channels/followed[?cursor=N]` | Session (401 without) | Pages of 5, live first: `{channels: [{channel_id, channel_slug, user_username, is_live, viewer_count, session_title, category_name, profile_picture}], nextCursor}`; recorded 2026-11-29 (`fixtures/website/`); `nextCursor` is an offset, `session_title` null when offline |
 | `GET kick.com/api/search?searched_word=Q` | None | Up to 20 channels: `{channels: [{id, user_id, slug, isLive, followers_count, verified, playback_url, user: {username, profilePic}}], categories, livestreams}`; 400 `Please enter at least 3 characters` for shorter queries; `playback_url` is signed; recorded 2026-11-29 (`fixtures/website/`) |
+| `GET kick.com/current-viewers?ids[]=<livestream id>&…` | None | `[{livestream_id, viewers, show_view_count}]` by **livestream id** (not channel id); unknown or ended streams are left out; 1 to 10 ids, 422 `This field is required [ids].` with none and `This field may not have more than 10 items [ids].` above 10; `ids%5B%5D=` works too; recorded 2026-11-29 (`fixtures/website/`) |
 | `POST kick.com/api/v2/channels/<slug>/bans` | Session | Ban `{permanent: true, banned_username, reason: null}`, timeout `{permanent: false, banned_username, reason: null, duration: <minutes>}` |
 | `DELETE kick.com/api/v2/channels/<slug>/bans/<username>` | Session | Lift a ban or timeout |
 | `DELETE kick.com/api/v2/chatrooms/<chatroom id>/messages/<message id>` | Session | Delete a message (needs the **chatroom** id) |

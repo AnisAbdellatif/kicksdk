@@ -76,6 +76,15 @@ void main() {
     }
   });
 
+  test('website current viewers', () {
+    expect(Website.currentViewersRequest([1, 2]).url.toString(), 'https://kick.com/current-viewers?ids%5B%5D=1&ids%5B%5D=2');
+    expect(() => Website.currentViewersRequest([]), throwsA(isA<KickException>()));
+    for (final f in files('website', 'current-viewers')) {
+      final (s, b) = response(f);
+      expect(Website.parseCurrentViewers(s, b).first['viewers'], isPositive);
+    }
+  });
+
   test('website channels and livestreams parse', () {
     for (final f in files('v2')) {
       final (s, b) = response(f);

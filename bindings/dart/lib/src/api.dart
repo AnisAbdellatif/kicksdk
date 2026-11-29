@@ -763,6 +763,10 @@ abstract final class Website {
       _req('website.search_request', {'query': query}, endpoints);
   static List<Json> parseSearch(int status, String body) =>
       _parse<List>('website.parse_search', status, body).cast<Json>();
+  static KickRequest currentViewersRequest(List<int> livestreamIds, {Map<String, String>? endpoints}) =>
+      _req('website.current_viewers_request', {'livestream_ids': livestreamIds}, endpoints);
+  static List<Json> parseCurrentViewers(int status, String body) =>
+      _parse<List>('website.parse_current_viewers', status, body).cast<Json>();
 
   static KickRequest sessionRequest(
     String session,

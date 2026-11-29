@@ -5,6 +5,7 @@
 ### Website API
 - `website::followed_request` and `website::parse_followed` (`GET /api/v2/channels/followed`).
 - `website::search_request` and `website::parse_search` (`GET /api/search?searched_word=…`, no session); the signed `playback_url` is dropped.
+- `website::current_viewers_request` and `website::parse_current_viewers` (`GET kick.com/current-viewers?ids[]=…`, no session): viewers of up to 10 live streams by livestream id in one call.
 - `website::session_request` (generic validated builder for kick.com website endpoints) and `website::parse_json`.
 - `fetchAllFollowed` / `fetch_all_followed` helper in JS, Python (aio), and Dart (io) for paginating all followed channels.
 

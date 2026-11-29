@@ -85,6 +85,18 @@ for c in website.parse_search(res.status_code, res.text):
     print(c["slug"], c["username"], c["live"], c["followers_count"])
 ```
 
+## Current viewers
+`kicksdk.website.current_viewers_request(livestream_ids)` finds the viewers of up to 10 live streams by livestream id
+(`WebsiteChannel.livestream_id`) in one call, no login. Unknown or ended streams
+are left out. Unofficial, so it can change.
+
+```py
+req = website.current_viewers_request([140936442, 140966175])
+res = httpx.request(req.method, req.url, headers=req.headers)
+for s in website.parse_current_viewers(res.status_code, res.text):
+    print(s["livestream_id"], s["viewers"])
+```
+
 Wheels are built for Linux, macOS and Windows (CPython 3.9+, one abi3 wheel
 per platform). Anywhere else pip builds from the source distribution, which
 needs a Rust toolchain.

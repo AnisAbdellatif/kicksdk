@@ -615,6 +615,13 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_search(s, b))
         }
+        "website.current_viewers_request" => {
+            ok(website::current_viewers_request(&a.endpoints()?, &a.ids("livestream_ids")?))
+        }
+        "website.parse_current_viewers" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_current_viewers(s, b))
+        }
         "website.session_request" => {
             let method = match a.str("method")?.to_ascii_uppercase().as_str() {
                 "GET" => Method::Get,
@@ -917,6 +924,8 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_followed",
     "website.search_request",
     "website.parse_search",
+    "website.current_viewers_request",
+    "website.parse_current_viewers",
     "website.session_request",
     "website.parse_json",
     #[cfg(feature = "oauth")]
@@ -1129,6 +1138,12 @@ mod tests {
         let r = call("website.search_request", &json!({"query": " a b&c "})).unwrap();
         assert_eq!(r["url"], "https://kick.com/api/search?searched_word=a%20b%26c");
         assert_eq!(call("website.search_request", &json!({"query": " "})).unwrap_err().kind, "invalid");
+        let r = call("website.current_viewers_request", &json!({"livestream_ids": [1, 2]})).unwrap();
+        assert_eq!(r["url"], "https://kick.com/current-viewers?ids%5B%5D=1&ids%5B%5D=2");
+        assert_eq!(
+            call("website.current_viewers_request", &json!({"livestream_ids": []})).unwrap_err().kind,
+            "invalid"
+        );
         let r = call(
             "website.session_request",
             &json!({"session": "s", "method": "post", "path": "/api/v1/user", "body": {"x": 1}}),

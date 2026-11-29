@@ -53,6 +53,18 @@ it can change.
 {:ok, channels} = Kicksdk.Website.parse_search(status, body)
 ```
 
+## Current viewers
+
+`Kicksdk.Website.current_viewers_request/2` finds the viewers of up to 10 live streams by livestream id
+(`WebsiteChannel.livestream_id`) in one call, no login. Unknown or ended streams
+are left out. Unofficial, so it can change.
+
+```elixir
+{:ok, req} = Kicksdk.Website.current_viewers_request([140936442, 140966175])
+# Send it, then:
+{:ok, streams} = Kicksdk.Website.parse_current_viewers(status, body)
+```
+
 MIT OR Apache-2.0. Not affiliated with Kick.
 
 ## Live API coverage

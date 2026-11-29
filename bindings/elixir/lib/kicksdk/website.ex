@@ -190,6 +190,22 @@ defmodule Kicksdk.Website do
   def parse_search(status, body),
     do: Kicksdk.call("website.parse_search", %{status: status, body: body})
 
+  @doc "Viewers of up to 10 live streams by livestream id; needs no session."
+  @spec current_viewers_request([non_neg_integer()], Kicksdk.endpoints()) ::
+          Kicksdk.result(Kicksdk.request())
+  def current_viewers_request(livestream_ids, endpoints \\ nil),
+    do:
+      Kicksdk.call_request(
+        "website.current_viewers_request",
+        %{livestream_ids: livestream_ids},
+        endpoints
+      )
+
+  @doc "Reads a current viewers answer: a list of `%{livestream_id, viewers, show_view_count}`."
+  @spec parse_current_viewers(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_current_viewers(status, body),
+    do: Kicksdk.call("website.parse_current_viewers", %{status: status, body: body})
+
   @doc "A generic request to any kick.com website endpoint with the session."
   @spec session_request(
           String.t(),
