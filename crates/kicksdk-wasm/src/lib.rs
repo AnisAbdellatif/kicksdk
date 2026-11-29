@@ -297,6 +297,8 @@ export interface ClaimUpdate {
 }
 
 export interface FollowedChannel {
+  /** Pass to `historyRequest`. */
+  channel_id: number | null;
   slug: string;
   username: string | null;
   live: boolean;
