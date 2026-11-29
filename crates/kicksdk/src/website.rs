@@ -585,9 +585,13 @@ pub struct RecommendedChannel {
     pub thumbnail: Option<String>,
 }
 
-fn recommendations(endpoints: &Endpoints, path: &str) -> String {
+fn web_v1(endpoints: &Endpoints, path: &str) -> String {
     let root = endpoints.realtime.strip_suffix("/realtime").unwrap_or(&endpoints.realtime);
-    format!("{root}/recommendations/{path}")
+    format!("{root}/{path}")
+}
+
+fn recommendations(endpoints: &Endpoints, path: &str) -> String {
+    web_v1(endpoints, &format!("recommendations/{path}"))
 }
 
 fn lang(code: &str) -> Result<&str, Error> {
@@ -603,6 +607,18 @@ fn lang(code: &str) -> Result<&str, Error> {
 pub fn sidebar_request(endpoints: &Endpoints, session: &str, lang_code: &str) -> Result<Request, Error> {
     let url = recommendations(endpoints, &format!("livestreams/sidebar?lang_code={}", lang(lang_code)?));
     acting(Request::new(Method::Get, url), session)
+}
+
+/// The featured live channels kick.com shows a signed-out visitor in its
+/// sidebar (`GET web.kick.com/api/v1/livestreams/featured?language=…`).
+/// Needs no session. `language` is e.g. `en`.
+pub fn featured_request(endpoints: &Endpoints, language: &str) -> Result<Request, Error> {
+    Ok(Request::new(Method::Get, web_v1(endpoints, &format!("livestreams/featured?language={}", lang(language)?))))
+}
+
+/// Reads a [`featured_request`] answer: the same cards as [`parse_sidebar`].
+pub fn parse_featured(status: u16, body: &str) -> Result<Vec<RecommendedChannel>, Error> {
+    parse_sidebar(status, body)
 }
 
 /// Reads a [`sidebar_request`] answer.

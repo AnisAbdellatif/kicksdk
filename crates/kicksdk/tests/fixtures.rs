@@ -490,6 +490,9 @@ fn recommendations_are_read() {
     // A streamer who hides the count: Kick still sends one, the parser drops it.
     assert!(similar.iter().any(|c| c.viewers.is_none() && c.live));
     assert!(similar.iter().any(|c| c.viewers.is_some()));
+    let (status, body) = response(&named("website", "featured")[0]);
+    let featured = website::parse_featured(status, &body).unwrap();
+    assert!(featured.len() > 1 && featured.iter().all(|c| c.live && c.viewers.is_some()));
     let (status, body) = response(&named("website", "recommendations-unauthorized")[0]);
     assert!(website::parse_sidebar(status, &body).is_err());
 }

@@ -99,6 +99,13 @@ defmodule KicksdkTest do
     assert url ==
              "https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=7,9&limit=3"
 
+    [path] = files("website", "featured")
+    {status, body} = response(path)
+    assert {:ok, [_, _ | _]} = Website.parse_featured(status, body)
+
+    assert {:ok, %{"url" => "https://web.kick.com/api/v1/livestreams/featured?language=en"}} =
+             Website.featured_request()
+
     [path] = files("website", "recommendations-unauthorized")
     {status, body} = response(path)
     assert {:error, {:status, 403, _}} = Website.parse_sidebar(status, body)

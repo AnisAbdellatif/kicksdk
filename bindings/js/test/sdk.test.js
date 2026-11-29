@@ -166,6 +166,9 @@ test('website recommendations', () => {
     sdk.sidebarRequest('s', 'en').url,
     'https://web.kick.com/api/v1/recommendations/livestreams/sidebar?lang_code=en',
   );
+  const f = answer('featured');
+  assert.ok(sdk.parseFeatured(f.status, f.body).length > 1);
+  assert.equal(sdk.featuredRequest('en').url, 'https://web.kick.com/api/v1/livestreams/featured?language=en');
   const u = answer('recommendations-unauthorized');
   assert.throws(() => sdk.parseSidebar(u.status, u.body), (e) => e.status === 403);
 });

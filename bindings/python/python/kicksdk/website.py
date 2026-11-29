@@ -154,6 +154,14 @@ def parse_emotes(status: int, body: str) -> list[dict]:
     return _call("website.parse_emotes", status=status, body=body)
 
 
+def featured_request(language: str = "en", endpoints: E = None) -> Request:
+    return _request("website.featured_request", language=language, endpoints=endpoints)
+
+
+def parse_featured(status: int, body: str) -> list[dict]:
+    return _call("website.parse_featured", status=status, body=body)
+
+
 def sidebar_request(session: str, lang_code: str = "en", endpoints: E = None) -> Request:
     return _request("website.sidebar_request", session=session, lang_code=lang_code, endpoints=endpoints)
 

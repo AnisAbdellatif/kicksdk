@@ -115,6 +115,12 @@ void main() {
       Website.sidebarRequest('s').url.toString(),
       'https://web.kick.com/api/v1/recommendations/livestreams/sidebar?lang_code=en',
     );
+    final (fs, fb) = response(files('website', 'featured').single);
+    expect(Website.parseFeatured(fs, fb).length, greaterThan(1));
+    expect(
+      Website.featuredRequest().url.toString(),
+      'https://web.kick.com/api/v1/livestreams/featured?language=en',
+    );
     final (us, ub) = response(files('website', 'recommendations-unauthorized').single);
     expect(() => Website.parseSidebar(us, ub), throwsA(isA<KickException>()));
   });

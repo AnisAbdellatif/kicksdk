@@ -799,6 +799,12 @@ abstract final class Website {
   static List<Json> parseEmotes(int status, String body) =>
       _parse<List>('website.parse_emotes', status, body).cast<Json>();
 
+  /// The featured live channels signed-out visitors see (no session); same fields as [parseSidebar].
+  static KickRequest featuredRequest({String language = 'en', Map<String, String>? endpoints}) =>
+      _req('website.featured_request', {'language': language}, endpoints);
+  static List<Json> parseFeatured(int status, String body) =>
+      _parse<List>('website.parse_featured', status, body).cast<Json>();
+
   /// The live channels kick.com's sidebar recommends (needs a session): `[{channel_id, slug, username,
   /// profile_picture, live, viewers, title, category, thumbnail}]`.
   static KickRequest sidebarRequest(String session, {String langCode = 'en', Map<String, String>? endpoints}) =>

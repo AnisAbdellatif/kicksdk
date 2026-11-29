@@ -1138,6 +1138,18 @@ pub fn parse_emotes(status: Num, body: &str) -> Result<JsValue, JsValue> {
     result(website::parse_emotes(http_status(&status)?, body))
 }
 
+/// The featured live channels kick.com shows signed-out visitors; needs no session.
+#[wasm_bindgen(js_name = featuredRequest, unchecked_return_type = "HttpRequest")]
+pub fn featured_request(language: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::featured_request(&to_endpoints(endpoints)?, language))
+}
+
+/// Reads a featured channels answer.
+#[wasm_bindgen(js_name = parseFeatured)]
+pub fn parse_featured(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_featured(http_status(&status)?, body))
+}
+
 /// The live channels kick.com's sidebar recommends; needs a session.
 #[wasm_bindgen(js_name = sidebarRequest, unchecked_return_type = "HttpRequest")]
 pub fn sidebar_request(session: &str, lang_code: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {

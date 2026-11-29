@@ -98,6 +98,9 @@ def test_recommendations() -> None:
         "https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=7,9&limit=3"
     )
     assert website.sidebar_request("s").url.endswith("/recommendations/livestreams/sidebar?lang_code=en")
+    (p,) = files("website", "featured")
+    assert len(website.parse_featured(*response(p))) > 1
+    assert website.featured_request().url == "https://web.kick.com/api/v1/livestreams/featured?language=en"
     (p,) = files("website", "recommendations-unauthorized")
     with pytest.raises(KickError) as e:
         website.parse_sidebar(*response(p))

@@ -235,6 +235,16 @@ defmodule Kicksdk.Website do
   def parse_emotes(status, body),
     do: Kicksdk.call("website.parse_emotes", %{status: status, body: body})
 
+  @doc "The featured live channels signed-out visitors see (no session)."
+  @spec featured_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def featured_request(language \\ "en", endpoints \\ nil),
+    do: Kicksdk.call_request("website.featured_request", %{language: language}, endpoints)
+
+  @doc "Reads a featured channels answer."
+  @spec parse_featured(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_featured(status, body),
+    do: Kicksdk.call("website.parse_featured", %{status: status, body: body})
+
   @doc "The live channels kick.com's sidebar recommends (needs a session)."
   @spec sidebar_request(String.t(), String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
   def sidebar_request(session, lang_code \\ "en", endpoints \\ nil),

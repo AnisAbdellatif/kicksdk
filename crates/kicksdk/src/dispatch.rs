@@ -637,6 +637,13 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_sidebar(s, b))
         }
+        "website.featured_request" => {
+            ok(website::featured_request(&a.endpoints()?, a.opt_str("language")?.unwrap_or("en")))
+        }
+        "website.parse_featured" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_featured(s, b))
+        }
         "website.similar_request" => ok(website::similar_request(
             &a.endpoints()?,
             a.str("session")?,
@@ -977,6 +984,8 @@ pub const FUNCTIONS: &[&str] = &[
     "website.thumbnail_url",
     "website.sidebar_request",
     "website.parse_sidebar",
+    "website.featured_request",
+    "website.parse_featured",
     "website.similar_request",
     "website.parse_similar",
     "website.emotes_request",
@@ -1220,6 +1229,9 @@ mod tests {
             r["url"],
             "https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=7,9&limit=3"
         );
+        let r = call("website.featured_request", &json!({"language": "de"})).unwrap();
+        assert_eq!(r["url"], "https://web.kick.com/api/v1/livestreams/featured?language=de");
+        assert!(!r.to_string().contains("authorization"));
         let r = call("website.sidebar_request", &json!({"session": "s", "lang_code": "fr"})).unwrap();
         assert_eq!(r["url"], "https://web.kick.com/api/v1/recommendations/livestreams/sidebar?lang_code=fr");
         assert!(call("website.sidebar_request", &json!({"session": "s", "lang_code": "a&b"})).is_err());
