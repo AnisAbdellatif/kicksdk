@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   pull_request:
   # Weekly, for the advisories job alone: a new RustSec advisory shows up
   # without waiting for a change.

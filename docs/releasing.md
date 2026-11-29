@@ -9,7 +9,8 @@ and the sources all taken from the tagged commit.
    `[workspace.dependencies]`, `bindings/js/package.json`,
    `bindings/elixir/mix.exs`, `bindings/python/pyproject.toml`,
    `bindings/dart/pubspec.yaml`, `bindings/dart/hook/build.dart`; and add a
-   `## <version>` heading to `CHANGELOG.md`.
+   `## <version>` heading to `CHANGELOG.md`. `scripts/set-version.sh
+   <version>` does all of it (the heading replaces `## Unreleased`).
 2. Dry-run it. A pull request that touches the release's files gets the
    Release dry run workflow by itself; for any other change, run the Release
    workflow on the branch: `gh workflow run release.yml --ref <branch>`. A run
@@ -19,10 +20,32 @@ and the sources all taken from the tagged commit.
    v<version>`. The plan refuses a tag (other than a dry run's) on a commit
    that main does not contain.
 
+## Betas
+
+`dev` is where work lands before `main`: feature branches merge into it, and
+CI runs on it. A version with a pre-release part (`0.4.0-beta.1`) is a beta,
+released from `dev` the same way a release is from `main`:
+
+1. On `dev`: `scripts/set-version.sh 0.4.0-beta.1`, commit (with
+   `Cargo.lock`), push.
+2. `git tag v0.4.0-beta.1 && git push origin v0.4.0-beta.1`. The plan refuses
+   a beta tag on a commit `dev` does not contain.
+
+Every registry gets it as a pre-release, which no one installs without asking:
+the GitHub release is marked pre-release; npm publishes it under the
+pre-release word (`beta`, so `npm i kicksdk-js@beta`; a numeric one, `next`)
+and leaves `latest` alone; PyPI gets `0.4.0b1` (pip needs `--pre` or `==`);
+crates.io, hex and pub.dev take it as a pre-release, which cargo, mix and
+`dart pub` pass over unless asked for it. Released versions are never
+replaced, so the next beta is `-beta.2`. The release itself is cut from `main`
+after `dev` merges into it, with the beta's notes kept under the version's
+heading.
+
 ## What the workflow does
 
 1. **plan** (`scripts/release-plan.sh`) checks the tag is `v<semver>`, is
-   the version of every package and is on main, and decides which jobs run.
+   the version of every package and is on main (a beta: on dev), and decides
+   which jobs run.
 2. **Builds** (`.github/workflows/build.yml`, read-only): the Elixir NIFs, the
    Dart/C library per target, the Python wheels and the npm package, as
    artifacts of the run; and the vendored `native/` workspaces the hex and

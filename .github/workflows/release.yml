@@ -1,4 +1,5 @@
 # Releases every package from one tag: git tag v0.2.0 && git push origin v0.2.0
+# (a beta, v0.4.0-beta.1, is tagged on dev: docs/releasing.md)
 #
 # 1. plan (scripts/release-plan.sh) checks the tag and the versions, and
 #    decides which jobs run.
@@ -64,6 +65,7 @@ jobs:
     outputs:
       version: ${{ steps.plan.outputs.version }}
       tag: ${{ steps.plan.outputs.tag }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
       dry_run: ${{ steps.plan.outputs.dry_run }}
       release: ${{ steps.plan.outputs.release }}
       nif: ${{ steps.plan.outputs.nif }}
@@ -167,9 +169,13 @@ jobs:
     steps:
       - env:
           TAG: ${{ needs.plan.outputs.tag }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
+        # A beta is a pre-release, so it never becomes the repository's latest.
+        run: |
+          pre=(); [ "$PRERELEASE" = true ] && pre=(--prerelease)
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag "${pre[@]}"
 
   upload-nif:
     name: Upload the NIFs
@@ -331,9 +337,15 @@ jobs:
       # The tarball build.yml packed and tested. With the NPM_TOKEN secret, a
       # token publish; without it, npm's trusted publishing through this
       # job's OIDC token (npm 11.5+, Node 24's). Provenance either way.
+      # A beta goes up under its pre-release word (0.4.0-beta.1: `beta`, so
+      # npm i kicksdk-js@beta), never `latest`.
       - if: steps.published.outputs.yes != 'true'
-        run: npm publish ./dist/*.tgz --provenance --access public
+        run: |
+          tag=latest
+          if [[ "$VERSION" == *-* ]]; then pre=${VERSION#*-}; tag=${pre%%.*}; [[ "$tag" =~ ^[A-Za-z] ]] || tag=next; fi
+          npm publish ./dist/*.tgz --provenance --access public --tag "$tag"
         env:
+          VERSION: ${{ needs.plan.outputs.version }}
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   hex:

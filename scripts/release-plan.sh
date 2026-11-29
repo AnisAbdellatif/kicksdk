@@ -12,9 +12,10 @@
 # A run on a tag releases that tag, with the workflow and scripts of that same
 # commit. A run on a branch is always a dry run. An unknown job in ONLY, an
 # ONLY that names no job (","), a tag that is not v<semver>, a tag that is
-# not the packages' version, or (unless a dry run) a tag on a commit main does
-# not contain fails the plan, and with it the whole run. That last check
-# fetches main from origin, so it needs the checkout's origin and git.
+# not the packages' version, or (unless a dry run) a tag on a commit its
+# branch does not contain fails the plan, and with it the whole run. A
+# release (x.y.z) comes from main, a beta (x.y.z-<pre>) from dev: that check
+# fetches the branch from origin, so it needs the checkout's origin and git.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -27,6 +28,15 @@ dry=${DRY_RUN:-false}
 [ "$dry" = true ] || dry=false
 
 version=$(scripts/version.sh)
+# A version with a pre-release part (0.4.0-beta.1) is a beta: published from
+# dev, marked pre-release, and kept off every registry's default (npm's
+# latest; pip, cargo, mix and pub skip pre-releases on their own).
+prerelease=false
+branch=main
+if [[ "$version" == *-* ]]; then
+  prerelease=true
+  branch=dev
+fi
 if [ "$ref_type" = tag ]; then
   if ! [[ "$ref_name" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
     echo "::error::tag '$ref_name' is not v<major>.<minor>.<patch>[-<pre>]"
@@ -43,15 +53,15 @@ else
   dry=true
 fi
 # A release is the merge commit tagged (docs/releasing.md): one that is not
-# on main is refused. main's commits only, no blobs; the repository is public,
-# so the fetch needs no credentials.
+# on its branch (main, or dev for a beta) is refused. That branch's commits
+# only, no blobs; the repository is public, so the fetch needs no credentials.
 if [ "$ref_type" = tag ] && [ "$dry" != true ]; then
-  if ! git fetch --quiet --no-tags --filter=blob:none origin main; then
-    echo "::error::could not fetch main from origin, to check that tag $ref_name is on it"
+  if ! git fetch --quiet --no-tags --filter=blob:none origin "$branch"; then
+    echo "::error::could not fetch $branch from origin, to check that tag $ref_name is on it"
     exit 1
   fi
   if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
-    echo "::error::tag $ref_name is on $(git rev-parse --short HEAD), which is not on main: tag the merge commit"
+    echo "::error::tag $ref_name is on $(git rev-parse --short HEAD), which is not on $branch: tag a commit of $branch"
     exit 1
   fi
 fi
@@ -111,6 +121,7 @@ needs_vendored() { has hex || has pub || dry_packages; }
 {
   echo "version=$version"
   echo "tag=v$version"
+  echo "prerelease=$prerelease"
   echo "dry_run=$dry"
   echo "release=$(flag needs_release)"
   echo "nif=$(flag has nif)"
