@@ -7,13 +7,9 @@ import 'package:test/test.dart';
 
 final fixtures = Directory.current.uri.resolve('../../fixtures/');
 
-List<File> files(String dir, [String part = '']) =>
-    Directory.fromUri(fixtures.resolve('$dir/'))
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.contains(part))
-        .toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
+List<File> files(String dir, [String part = '']) => Directory.fromUri(
+  fixtures.resolve('$dir/'),
+).listSync().whereType<File>().where((f) => f.path.contains(part)).toList()..sort((a, b) => a.path.compareTo(b.path));
 
 (int, String) response(File f) {
   final r = (jsonDecode(f.readAsStringSync()) as Map)['response'] as Map;
@@ -95,7 +91,10 @@ void main() {
   });
 
   test('website current viewers', () {
-    expect(Website.currentViewersRequest([1, 2]).url.toString(), 'https://kick.com/current-viewers?ids%5B%5D=1&ids%5B%5D=2');
+    expect(
+      Website.currentViewersRequest([1, 2]).url.toString(),
+      'https://kick.com/current-viewers?ids%5B%5D=1&ids%5B%5D=2',
+    );
     expect(() => Website.currentViewersRequest([]), throwsA(isA<KickException>()));
     for (final f in files('website', 'current-viewers')) {
       final (s, b) = response(f);

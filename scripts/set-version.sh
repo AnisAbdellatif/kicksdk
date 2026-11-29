@@ -3,6 +3,8 @@
 # and adds the CHANGELOG.md heading when it is missing:
 #   scripts/set-version.sh 0.4.0-beta.1
 # Cargo.lock follows on the next cargo build; commit it with the rest.
+# The perl programs read $ENV{V}; single quotes keep the shell out of them.
+# shellcheck disable=SC2016
 set -euo pipefail
 cd "$(dirname "$0")/.."
 v=${1:?usage: scripts/set-version.sh <x.y.z or x.y.z-pre>}

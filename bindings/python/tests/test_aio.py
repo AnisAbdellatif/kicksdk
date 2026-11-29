@@ -22,7 +22,7 @@ from websockets.asyncio.server import ServerConnection, serve  # noqa: E402
 from websockets.exceptions import ConnectionClosed  # noqa: E402
 
 import kicksdk.aio as aio  # noqa: E402
-from kicksdk import realtime  # noqa: E402
+from kicksdk import KickError, realtime  # noqa: E402
 
 CHATROOM, CHANNEL = 1, 2
 CHAT_FEED = realtime.chat_channels(CHATROOM, CHANNEL)[0]
@@ -647,7 +647,7 @@ async def test_fetch_all_followed_guards_and_errors() -> None:
         return httpx.Response(200, json={"channels": [{"channel_id": 1, "channel_slug": "s1"}], "nextCursor": 5})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(not_advancing)) as http:
-        with pytest.raises(aio.KickError, match=r"followed: cursor did not advance \(5 -> 5\)"):
+        with pytest.raises(KickError, match=r"followed: cursor did not advance \(5 -> 5\)"):
             await aio.fetch_all_followed("sess", http=http)
 
     # Max pages reached
@@ -656,7 +656,7 @@ async def test_fetch_all_followed_guards_and_errors() -> None:
         return httpx.Response(200, json={"channels": [{"channel_id": cursor + 1, "channel_slug": f"s{cursor}"}], "nextCursor": cursor + 5})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(paging)) as http:
-        with pytest.raises(aio.KickError, match=r"followed: more than 2 pages; stopping"):
+        with pytest.raises(KickError, match=r"followed: more than 2 pages; stopping"):
             await aio.fetch_all_followed("sess", http=http, max_pages=2)
 
     # 401 propagates
@@ -664,7 +664,7 @@ async def test_fetch_all_followed_guards_and_errors() -> None:
         return httpx.Response(401, json={"message": "Unauthenticated."})
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(unauth)) as http:
-        with pytest.raises(aio.KickError) as exc_info:
+        with pytest.raises(KickError) as exc_info:
             await aio.fetch_all_followed("sess", http=http)
         assert exc_info.value.status == 401
 

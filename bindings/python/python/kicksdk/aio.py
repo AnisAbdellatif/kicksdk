@@ -579,7 +579,7 @@ async def fetch_all_followed(
     http: Optional[httpx.AsyncClient] = None,
     endpoints: Optional[Mapping[str, str]] = None,
     max_pages: int = 1000,
-) -> list[dict]:
+) -> list[Dict[str, Any]]:
     """Fetches every followed channel for the viewer session.
 
     Requests pages sequentially (5 channels per page) until all channels are
@@ -596,8 +596,8 @@ async def _fetch_all_followed(
     session: str,
     endpoints: Optional[Mapping[str, str]],
     max_pages: int,
-) -> list[dict]:
-    channels: list[dict] = []
+) -> list[Dict[str, Any]]:
+    channels: list[Dict[str, Any]] = []
     seen: set[Any] = set()
     cursor: Optional[int] = None
     pages = 0

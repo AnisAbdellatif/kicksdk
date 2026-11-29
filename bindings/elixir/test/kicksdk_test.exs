@@ -26,7 +26,11 @@ defmodule KicksdkTest do
     assert Events.parse("NewThing", "{}") == %{"type" => "unknown", "name" => "NewThing"}
     assert [%{"type" => "emote", "count" => 2}] = Events.parse_content("[emote:1:X] [emote:1:X]", true)
 
-    assert [%{"type" => "mention", "username" => "a"}, %{"type" => "text"}, %{"type" => "link", "url" => "https://x.y"}] =
+    assert [
+             %{"type" => "mention", "username" => "a"},
+             %{"type" => "text"},
+             %{"type" => "link", "url" => "https://x.y"}
+           ] =
              Events.parse_content_rich("@a https://x.y")
   end
 
@@ -97,13 +101,19 @@ defmodule KicksdkTest do
     assert {"authorization", "Bearer sess"} in req["headers"]
 
     assert {:error, {:invalid, _}} = Website.session_request("sess", "GET", "/api/../x")
-    assert {:ok, %{"url" => "https://kick.com/api/search?searched_word=a%20b"}} = Website.search_request("a b")
-    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/chatroom"}} = Website.chatroom_settings_request("abc")
+
+    assert {:ok, %{"url" => "https://kick.com/api/search?searched_word=a%20b"}} =
+             Website.search_request("a b")
+
+    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/chatroom"}} =
+             Website.chatroom_settings_request("abc")
 
     assert {:ok, %{"url" => "https://kick.com/current-viewers?ids%5B%5D=1&ids%5B%5D=2"}} =
              Website.current_viewers_request([1, 2])
+
     assert {:ok, %{"method" => "POST", "url" => "https://kick.com/api/v2/channels/somechannel/follow"}} =
              Website.follow_request("sess", "somechannel")
+
     assert {:ok, %{"method" => "DELETE"}} = Website.unfollow_request("sess", "somechannel")
     assert {:error, {:invalid, _}} = Website.follow_request("sess", "..")
   end
