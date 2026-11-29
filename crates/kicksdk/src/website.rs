@@ -550,7 +550,8 @@ pub fn current_viewers_request(endpoints: &Endpoints, livestream_ids: &[u64]) ->
     Ok(Request::new(Method::Get, format!("{}/current-viewers?{}", endpoints.website, q.join("&"))))
 }
 
-/// Reads a [`current_viewers_request`] answer.
+/// Reads a [`current_viewers_request`] answer. An entry without an id or a
+/// count is left out: a gap, never a zero.
 pub fn parse_current_viewers(status: u16, body: &str) -> Result<Vec<StreamViewers>, Error> {
     let v = http::json(status, body)?;
     let streams = v.as_array().ok_or_else(|| Error::shape("not an array"))?;
@@ -559,7 +560,7 @@ pub fn parse_current_viewers(status: u16, body: &str) -> Result<Vec<StreamViewer
         .filter_map(|s| {
             Some(StreamViewers {
                 livestream_id: uint(s, "livestream_id")?,
-                viewers: uint(s, "viewers").unwrap_or(0),
+                viewers: uint(s, "viewers")?,
                 show_view_count: boolean(s, "show_view_count").unwrap_or(true),
             })
         })
@@ -614,7 +615,7 @@ mod tests {
         assert_eq!(r.url, "https://kick.com/current-viewers?ids%5B%5D=1&ids%5B%5D=2");
         assert!(current_viewers_request(&e, &[]).is_err());
         assert!(current_viewers_request(&e, &[7; 11]).is_err());
-        let body = r#"[{"livestream_id":1,"viewers":5,"show_view_count":false},{"viewers":3},"x"]"#;
+        let body = r#"[{"livestream_id":1,"viewers":5,"show_view_count":false},{"viewers":3},{"livestream_id":2},"x"]"#;
         assert_eq!(
             parse_current_viewers(200, body).unwrap(),
             vec![StreamViewers { livestream_id: 1, viewers: 5, show_view_count: false }]
