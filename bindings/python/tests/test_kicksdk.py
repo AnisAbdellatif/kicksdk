@@ -49,6 +49,15 @@ def test_errors_carry_kicks_status() -> None:
     assert e.value.kind == "invalid"
 
 
+def test_website_session_endpoints() -> None:
+    r = website.followed_request("sess", cursor=2)
+    assert r.url == "https://kick.com/api/v2/channels/followed?cursor=2"
+    assert ("authorization", "Bearer sess") in r.headers
+
+    with pytest.raises(KickError):
+        website.session_request("sess", "GET", "/api/../x")
+
+
 def test_parsers_read_the_recordings() -> None:
     for p in files("v2"):
         assert website.parse_channel(*response(p))["chatroom_id"] > 0

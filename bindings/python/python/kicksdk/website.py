@@ -103,3 +103,33 @@ def send_request(
 
 def parse_action(status: int, body: str) -> None:
     _call("website.parse_action", status=status, body=body)
+
+
+def followed_request(session: str, cursor: Optional[int] = None, endpoints: E = None) -> Request:
+    return _request("website.followed_request", session=session, cursor=cursor, endpoints=endpoints)
+
+
+def parse_followed(status: int, body: str) -> dict:
+    return _call("website.parse_followed", status=status, body=body)
+
+
+def session_request(
+    session: str,
+    method: str,
+    path: str,
+    body: Optional[Any] = None,
+    endpoints: E = None,
+) -> Request:
+    return _request(
+        "website.session_request",
+        session=session,
+        method=method,
+        path=path,
+        body=body,
+        endpoints=endpoints,
+    )
+
+
+def parse_json(status: int, body: str) -> Any:
+    return _call("website.parse_json", status=status, body=body)
+

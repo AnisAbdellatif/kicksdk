@@ -166,4 +166,39 @@ defmodule Kicksdk.Website do
   @doc "Whether an acting call worked: `{:ok, nil}` or `{:error, {:status, code, excerpt}}`."
   @spec parse_action(integer(), binary()) :: Kicksdk.result(nil)
   def parse_action(status, body), do: Kicksdk.call("website.parse_action", %{status: status, body: body})
+
+  @doc "Followed channels for the viewer."
+  @spec followed_request(String.t(), non_neg_integer() | nil, Kicksdk.endpoints()) ::
+          Kicksdk.result(Kicksdk.request())
+  def followed_request(session, cursor \\ nil, endpoints \\ nil) do
+    args = if cursor, do: %{session: session, cursor: cursor}, else: %{session: session}
+    Kicksdk.call_request("website.followed_request", args, endpoints)
+  end
+
+  @doc "Reads a followed channels answer."
+  @spec parse_followed(integer(), binary()) :: Kicksdk.result(map())
+  def parse_followed(status, body),
+    do: Kicksdk.call("website.parse_followed", %{status: status, body: body})
+
+  @doc "A generic request to any kick.com website endpoint with the session."
+  @spec session_request(
+          String.t(),
+          String.t(),
+          String.t(),
+          map() | list() | number() | String.t() | boolean() | nil,
+          Kicksdk.endpoints()
+        ) :: Kicksdk.result(Kicksdk.request())
+  def session_request(session, method, path, body \\ nil, endpoints \\ nil) do
+    args =
+      if is_nil(body),
+        do: %{session: session, method: method, path: path},
+        else: %{session: session, method: method, path: path, body: body}
+
+    Kicksdk.call_request("website.session_request", args, endpoints)
+  end
+
+  @doc "Reads a JSON answer."
+  @spec parse_json(integer(), binary()) :: Kicksdk.result(any())
+  def parse_json(status, body),
+    do: Kicksdk.call("website.parse_json", %{status: status, body: body})
 end

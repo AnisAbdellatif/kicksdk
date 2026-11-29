@@ -143,3 +143,11 @@ test('parseContent takes combine as a boolean, never coerced', () => {
   assert.throws(() => sdk.parseContent('a', 1), TypeError);
   assert.ok(Array.isArray(sdk.parseContent('a', false)));
 });
+
+test('website followedRequest and sessionRequest', () => {
+  const r = sdk.followedRequest('sess', 2);
+  assert.equal(r.url, 'https://kick.com/api/v2/channels/followed?cursor=2');
+  assert.deepEqual(r.headers.find(([k]) => k.toLowerCase() === 'authorization'), ['authorization', 'Bearer sess']);
+
+  assert.throws(() => sdk.sessionRequest('sess', 'GET', '/api/../x'));
+});

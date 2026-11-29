@@ -88,6 +88,14 @@ defmodule KicksdkTest do
     end
   end
 
+  test "website session endpoints" do
+    assert {:ok, req} = Website.followed_request("sess", 2)
+    assert req["url"] == "https://kick.com/api/v2/channels/followed?cursor=2"
+    assert {"authorization", "Bearer sess"} in req["headers"]
+
+    assert {:error, {:invalid, _}} = Website.session_request("sess", "GET", "/api/../x")
+  end
+
   test "a recorded realtime session replays through Session" do
     for path <- files("realtime") do
       records = path |> File.read!() |> String.split("\n", trim: true) |> Enum.map(&JSON.decode!/1)

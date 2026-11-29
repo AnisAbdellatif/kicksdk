@@ -372,18 +372,16 @@ abstract final class OAuth {
     String state,
     String verifier, {
     Map<String, String>? endpoints,
-  }) =>
-      native.call(
-            'oauth.authorize_url',
-            _with(endpoints, {
-              'client_id': clientId,
-              'redirect_uri': redirectUri,
-              'scopes': scopes,
-              'state': state,
-              'verifier': verifier,
-            }),
-          )
-          as String;
+  }) => native.call(
+    'oauth.authorize_url',
+    _with(endpoints, {
+      'client_id': clientId,
+      'redirect_uri': redirectUri,
+      'scopes': scopes,
+      'state': state,
+      'verifier': verifier,
+    }),
+  ) as String;
 
   /// A user token for the `code` on the redirect, with the PKCE verifier
   /// and the same [redirectUri].
@@ -757,6 +755,19 @@ abstract final class Website {
 
   /// Throws a [KickException] unless the acting call worked.
   static void parseAction(int status, String body) => _parse<Object?>('website.parse_action', status, body);
+
+  static KickRequest followedRequest(String session, {int? cursor, Map<String, String>? endpoints}) =>
+      _req('website.followed_request', {'session': session, 'cursor': cursor}, endpoints);
+  static Json parseFollowed(int status, String body) => _parse('website.parse_followed', status, body);
+
+  static KickRequest sessionRequest(
+    String session,
+    String method,
+    String path, {
+    Object? body,
+    Map<String, String>? endpoints,
+  }) => _req('website.session_request', {'session': session, 'method': method, 'path': path, 'body': body}, endpoints);
+  static Object? parseJson(int status, String body) => _parse('website.parse_json', status, body);
 }
 
 /// A webhook body as the core takes it: text as `body`, bytes as
@@ -791,21 +802,19 @@ abstract final class Webhooks {
     DateTime? now,
     Duration? tolerance,
     bool skipFreshness = false,
-  }) =>
-      native.call('webhooks.verify', {
-            'public_key_pem': publicKeyPem,
-            'headers': [
-              for (final (k, v) in headers) [k, v],
-            ],
-            ..._body(body),
-            if (skipFreshness)
-              'skip_freshness': true
-            else ...{
-              'now': (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000,
-              'tolerance_secs': ?tolerance?.inSeconds,
-            },
-          })
-          as Json;
+  }) => native.call('webhooks.verify', {
+    'public_key_pem': publicKeyPem,
+    'headers': [
+      for (final (k, v) in headers) [k, v],
+    ],
+    ..._body(body),
+    if (skipFreshness)
+      'skip_freshness': true
+    else ...{
+      'now': (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000,
+      'tolerance_secs': ?tolerance?.inSeconds,
+    },
+  }) as Json;
 
   /// Reads a delivery's body as the type its `kick-event-type` header
   /// names, without verifying it. `body` as for [verify].

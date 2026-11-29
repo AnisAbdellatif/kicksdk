@@ -18,7 +18,7 @@
 //! The hand-written driver in `bindings/js` puts these together with `fetch`,
 //! `WebSocket` and timers; most callers want that rather than these.
 
-use kicksdk::http::Endpoints;
+use kicksdk::http::{Endpoints, Method};
 use kicksdk::ids::{ChannelId, ChatroomId, UserId};
 use kicksdk::public_api::{ads, channels, chat, drops, moderation, rewards};
 use kicksdk::realtime;
@@ -295,6 +295,21 @@ export interface ClaimUpdate {
   claim_id: string;
   external_status: string;
 }
+
+export interface FollowedChannel {
+  slug: string;
+  username: string | null;
+  live: boolean;
+  viewers: number | null;
+  title: string | null;
+  category: string | null;
+  profile_picture: string | null;
+}
+
+export interface Followed {
+  channels: FollowedChannel[];
+  next_cursor: number | null;
+}
 "#;
 
 #[wasm_bindgen]
@@ -538,6 +553,20 @@ fn to_endpoints(value: Option<EndpointsArg>) -> Result<Endpoints, JsValue> {
 
 fn json_arg(value: JsValue) -> Result<serde_json::Value, JsValue> {
     serde_wasm_bindgen::from_value(value).map_err(|e| type_error(&e.to_string()))
+}
+
+fn opt_json_arg(value: JsValue) -> Result<Option<serde_json::Value>, JsValue> {
+    if nothing(&value) { Ok(None) } else { json_arg(value).map(Some) }
+}
+
+fn parse_method(method: &str) -> Result<Method, JsValue> {
+    match method.to_ascii_uppercase().as_str() {
+        "GET" => Ok(Method::Get),
+        "POST" => Ok(Method::Post),
+        "DELETE" => Ok(Method::Delete),
+        "PATCH" => Ok(Method::Patch),
+        _ => Err(type_error(&format!("method must be 'GET', 'POST', 'DELETE' or 'PATCH', not '{method}'"))),
+    }
 }
 
 // ---- Events and text -------------------------------------------------------
@@ -988,6 +1017,43 @@ pub fn send_request(
 #[wasm_bindgen(js_name = parseAction)]
 pub fn parse_action(status: Num, body: &str) -> Result<(), JsValue> {
     website::parse_action(http_status(&status)?, body).map_err(fail)
+}
+
+/// Followed channels for the viewer.
+#[wasm_bindgen(js_name = followedRequest)]
+pub fn followed_request(
+    session: &str,
+    cursor: Option<Num>,
+    endpoints: Option<EndpointsArg>,
+) -> Result<JsValue, JsValue> {
+    let cursor = opt_uint("cursor", cursor, MAX_SAFE)?;
+    result(website::followed_request(&to_endpoints(endpoints)?, session, cursor))
+}
+
+/// Reads a followed channels answer.
+#[wasm_bindgen(js_name = parseFollowed)]
+pub fn parse_followed(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_followed(http_status(&status)?, body))
+}
+
+/// A generic request to any kick.com website endpoint with the session.
+#[wasm_bindgen(js_name = sessionRequest)]
+pub fn session_request(
+    session: &str,
+    method: &str,
+    path: &str,
+    body: JsValue,
+    endpoints: Option<EndpointsArg>,
+) -> Result<JsValue, JsValue> {
+    let method = parse_method(method)?;
+    let body = opt_json_arg(body)?;
+    result(website::session_request(&to_endpoints(endpoints)?, session, method, path, body.as_ref()))
+}
+
+/// Reads a JSON answer.
+#[wasm_bindgen(js_name = parseJson)]
+pub fn parse_json(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_json(http_status(&status)?, body))
 }
 
 /// One page of the streams live now (`/public/v2/livestreams`), in up to 25

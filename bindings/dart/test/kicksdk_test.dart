@@ -7,9 +7,13 @@ import 'package:test/test.dart';
 
 final fixtures = Directory.current.uri.resolve('../../fixtures/');
 
-List<File> files(String dir, [String part = '']) => Directory.fromUri(
-  fixtures.resolve('$dir/'),
-).listSync().whereType<File>().where((f) => f.path.contains(part)).toList()..sort((a, b) => a.path.compareTo(b.path));
+List<File> files(String dir, [String part = '']) =>
+    Directory.fromUri(fixtures.resolve('$dir/'))
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.contains(part))
+        .toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
 
 (int, String) response(File f) {
   final r = (jsonDecode(f.readAsStringSync()) as Map)['response'] as Map;
@@ -54,6 +58,14 @@ void main() {
       () => Website.parseChannel(404, '{}'),
       throwsA(isA<KickException>().having((e) => e.status, 'status', 404).having((e) => e.kind, 'kind', 'status')),
     );
+  });
+
+  test('website followedRequest and sessionRequest', () {
+    final r = Website.followedRequest('sess', cursor: 2);
+    expect(r.url.toString(), 'https://kick.com/api/v2/channels/followed?cursor=2');
+    expect(r.headers, contains(('authorization', 'Bearer sess')));
+
+    expect(() => Website.sessionRequest('sess', 'GET', '/api/../x'), throwsA(isA<KickException>()));
   });
 
   test('website channels and livestreams parse', () {
