@@ -74,3 +74,4 @@ If no item above would have caught it, add one.
 | 2026-11-29 | CI on dev, 8cf4f3b | `dart format` | formatter not run at `--line-length 120` |
 | 2026-11-29 | CI on dev, 8cf4f3b | `mix format --check-formatted` | no mix locally; long asserts not wrapped by hand |
 | 2026-11-29 | Release v0.4.0-beta.1 | npm package (WebAssembly) | no release dry run with a pre-release version: `npm publish --dry-run` refuses a pre-release without `--tag`. Fixed in `build.yml`; released as beta.2 |
+| 2026-11-29 | CI on dev, 0.4.0-beta.4 | `mix format --check-formatted` | no mix locally; new asserts in `kicksdk_test.exs` over 98 columns or without blank lines around them |

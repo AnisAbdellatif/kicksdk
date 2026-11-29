@@ -87,13 +87,18 @@ defmodule KicksdkTest do
   test "website channel socials and links" do
     [path] = files("website", "0011-channel")
     {status, body} = response(path)
-    assert {:ok, %{"instagram" => ig, "twitter" => nil, "facebook" => nil}} = Website.parse_channel(status, body)
+
+    assert {:ok, %{"instagram" => ig, "twitter" => nil, "facebook" => nil}} =
+             Website.parse_channel(status, body)
+
     assert is_binary(ig)
 
-    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/links"}} = Website.channel_links_request("abc")
+    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/links"}} =
+             Website.channel_links_request("abc")
 
     [path] = files("website", "channel-links.json")
     {status, body} = response(path)
+
     assert {:ok, [%{"title" => nil, "order" => 0}, %{"order" => 1}, %{"link" => nil, "order" => 2}]} =
              Website.parse_channel_links(status, body)
 
@@ -114,6 +119,7 @@ defmodule KicksdkTest do
     assert Enum.any?(similar, &(&1["viewers"] == nil and &1["live"]))
 
     assert {:ok, %{"url" => url}} = Website.similar_request("s", [7, 9], "en", 3)
+
     assert url ==
              "https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=7,9&limit=3"
 
@@ -148,6 +154,7 @@ defmodule KicksdkTest do
     assert {:ok, user} = Website.user_request("sess")
     assert user["url"] == "https://kick.com/api/v1/user"
     assert {"authorization", "Bearer sess"} in user["headers"]
+
     assert {:ok, "https://web.kick.com/api/v1/channels/205/thumbnail.jpeg?height=360"} =
              Website.thumbnail_url(205, 360)
 
