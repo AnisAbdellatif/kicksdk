@@ -52,6 +52,24 @@ received (`bytes`, or `str`) and refuses a delivery more than 5 minutes from
 now (`now=` in Unix seconds, `tolerance_secs=`), so an old one cannot be
 replayed; `skip_freshness=True` re-checks a stored one.
 
+## Every followed channel
+
+`kicksdk.aio.fetch_all_followed(session)` retrieves every followed channel for
+the viewer. Pages are requested sequentially at 5 channels per page (e.g. 49
+channels = 10 requests) and deduplicated. The `session_token` is a full-account
+credential: never log it.
+
+```python
+import asyncio, kicksdk.aio
+
+async def main():
+    channels = await kicksdk.aio.fetch_all_followed("session_token")
+    for c in channels:
+        print(c["slug"], c["live"])
+
+asyncio.run(main())
+```
+
 Wheels are built for Linux, macOS and Windows (CPython 3.9+, one abi3 wheel
 per platform). Anywhere else pip builds from the source distribution, which
 needs a Rust toolchain.

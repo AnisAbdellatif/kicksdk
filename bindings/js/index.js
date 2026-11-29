@@ -21,7 +21,9 @@ import initWasm, {
   tokenRequest,
   parseToken,
   retryAfterMs,
-  oauthPkce
+  oauthPkce,
+  followedRequest,
+  parseFollowed
 } from './pkg/kicksdk.js';
 
 export * from './pkg/kicksdk.js';
@@ -542,3 +544,55 @@ export function connectChat(o) {
     }
   };
 }
+
+/**
+ * Fetches every followed channel for the viewer session.
+ *
+ * @param {object} o
+ * @param {string} o.session
+ * @param {import('./pkg/kicksdk.js').Endpoints} [o.endpoints]
+ * @param {typeof fetch} [o.fetch]
+ * @param {number} [o.maxPages=1000]
+ * @param {AbortSignal} [o.signal]
+ * @returns {Promise<import('./pkg/kicksdk.js').FollowedChannel[]>}
+ */
+export async function fetchAllFollowed(o) {
+  const fetchImpl = o.fetch || globalThis.fetch;
+  const maxPages = o.maxPages ?? 1000;
+  const { session, endpoints, signal } = o;
+  const channels = [];
+  const seen = new Set();
+  let cursor = null;
+  let pages = 0;
+  while (true) {
+    if (pages === maxPages) {
+      throw new Error(`followed: more than ${maxPages} pages; stopping`);
+    }
+    const req = followedRequest(session, cursor, endpoints);
+    const res = await fetchImpl(req.url, {
+      method: req.method,
+      headers: Object.fromEntries(req.headers),
+      body: req.body ?? undefined,
+      credentials: 'omit',
+      signal
+    });
+    pages += 1;
+    const page = parseFollowed(res.status, await res.text());
+    for (const c of page.channels) {
+      const key = c.channel_id ?? c.slug;
+      if (!seen.has(key)) {
+        seen.add(key);
+        channels.push(c);
+      }
+    }
+    const nxt = page.next_cursor;
+    if (nxt === null || nxt === undefined) {
+      return channels;
+    }
+    if (cursor !== null && cursor !== undefined && nxt <= cursor) {
+      throw new Error(`followed: cursor did not advance (${cursor} -> ${nxt})`);
+    }
+    cursor = nxt;
+  }
+}
+

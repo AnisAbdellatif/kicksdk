@@ -610,3 +610,61 @@ async def test_channel_id_0_is_a_channel_and_no_feeds_is_no_feeds() -> None:
             assert chat.channels == []
             # The chat's own connection request, for channel 0.
             assert len(kick.connection_clients) == 1
+
+
+@run
+async def test_fetch_all_followed_pages_and_dedupes() -> None:
+    seen_cursors: list[Optional[str]] = []
+
+    def make_ch(n: int) -> dict[str, Any]:
+        return {"channel_id": n, "channel_slug": f"slug-{n}", "user_username": f"u{n}", "is_live": False}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers["authorization"] == "Bearer sess"
+        cursor = request.url.params.get("cursor")
+        seen_cursors.append(cursor)
+        if cursor is None:
+            return httpx.Response(200, json={"channels": [make_ch(i) for i in range(1, 6)], "nextCursor": 5})
+        if cursor == "5":
+            return httpx.Response(200, json={"channels": [make_ch(i) for i in range(5, 10)], "nextCursor": 10})
+        if cursor == "10":
+            return httpx.Response(200, json={"channels": [make_ch(10), make_ch(11)]})
+        return httpx.Response(404, json={})
+
+    transport = httpx.MockTransport(handler)
+    async with httpx.AsyncClient(transport=transport) as http:
+        channels = await aio.fetch_all_followed("sess", http=http)
+
+    assert seen_cursors == [None, "5", "10"]
+    assert len(channels) == 11
+    assert [c["channel_id"] for c in channels] == list(range(1, 12))
+
+
+@run
+async def test_fetch_all_followed_guards_and_errors() -> None:
+    # Cursor not advancing
+    def not_advancing(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"channels": [{"channel_id": 1, "channel_slug": "s1"}], "nextCursor": 5})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(not_advancing)) as http:
+        with pytest.raises(aio.KickError, match=r"followed: cursor did not advance \(5 -> 5\)"):
+            await aio.fetch_all_followed("sess", http=http)
+
+    # Max pages reached
+    def paging(request: httpx.Request) -> httpx.Response:
+        cursor = int(request.url.params.get("cursor", 0))
+        return httpx.Response(200, json={"channels": [{"channel_id": cursor + 1, "channel_slug": f"s{cursor}"}], "nextCursor": cursor + 5})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(paging)) as http:
+        with pytest.raises(aio.KickError, match=r"followed: more than 2 pages; stopping"):
+            await aio.fetch_all_followed("sess", http=http, max_pages=2)
+
+    # 401 propagates
+    def unauth(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"message": "Unauthenticated."})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(unauth)) as http:
+        with pytest.raises(aio.KickError) as exc_info:
+            await aio.fetch_all_followed("sess", http=http)
+        assert exc_info.value.status == 401
+

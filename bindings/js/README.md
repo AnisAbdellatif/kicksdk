@@ -143,6 +143,23 @@ const { headers, event } = key.verify(req.headers, rawBody);
 A valid signature means Kick sent this body to *some* app (every app shares
 the key): deduplicate on `headers.message_id`. See `docs/KICK.md` §4.3.
 
+## Every followed channel
+
+`fetchAllFollowed` retrieves every followed channel for the viewer session.
+Pages are requested sequentially at 5 channels per page (e.g. 49 channels = 10
+requests) and deduplicated. The `session_token` is a full-account credential:
+never log it.
+
+```js
+import * as kick from 'kicksdk-js';
+await kick.init();
+
+const channels = await kick.fetchAllFollowed({ session: 'session_token' });
+for (const c of channels) {
+  console.log(c.slug, c.live);
+}
+```
+
 See the repository's `docs/KICK.md` for everything known about Kick, with
 sources. MIT OR Apache-2.0. Not affiliated with Kick.
 

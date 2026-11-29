@@ -437,3 +437,47 @@ ChatConnection connectChat({
   connect().catchError(report);
   return ChatConnection._(stop, done.future);
 }
+
+/// Fetches every followed channel for the viewer session.
+///
+/// Pages are requested sequentially (5 per page) until all channels are returned.
+Future<List<Json>> fetchAllFollowed(
+  String session, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  int maxPages = 1000,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  final own = http == null;
+  try {
+    final channels = <Json>[];
+    final seen = <Object>{};
+    int? cursor;
+    var pages = 0;
+    while (true) {
+      if (pages == maxPages) {
+        throw StateError('followed: more than $maxPages pages; stopping');
+      }
+      final req = Website.followedRequest(session, cursor: cursor, endpoints: endpoints);
+      final (status, body) = await _send(client, req, timeout);
+      pages++;
+      final page = Website.parseFollowed(status, body);
+      final list = (page['channels'] as List?)?.cast<Json>() ?? const <Json>[];
+      for (final c in list) {
+        final key = c['channel_id'] ?? c['slug'];
+        if (key != null && seen.add(key)) {
+          channels.add(c);
+        }
+      }
+      final nxt = page['next_cursor'] as int?;
+      if (nxt == null) return channels;
+      if (cursor != null && nxt <= cursor) {
+        throw StateError('followed: cursor did not advance ($cursor -> $nxt)');
+      }
+      cursor = nxt;
+    }
+  } finally {
+    if (own) client.close(force: true);
+  }
+}

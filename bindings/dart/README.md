@@ -83,6 +83,22 @@ directory, with the same `CARGO_HOME`), or point Cargo at a vendored copy
 Kick's realtime server only accepts `Origin: https://kick.com`; `connectChat`
 sends it. MIT OR Apache-2.0. Not affiliated with Kick.
 
+## Every followed channel
+
+`fetchAllFollowed` retrieves every followed channel for the viewer session.
+Pages are requested sequentially at 5 channels per page (e.g. 49 channels = 10
+requests) and deduplicated. The `session_token` is a full-account credential:
+never log it.
+
+```dart
+import 'package:kicksdk/io.dart';
+
+final channels = await fetchAllFollowed('session_token');
+for (final c in channels) {
+  print('${c['slug']}: ${c['live']}');
+}
+```
+
 ## Live API coverage
 
 The shared core was checked against Kick on 2026-11-15: OAuth code exchange

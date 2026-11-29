@@ -1,5 +1,5 @@
 export * from './pkg/kicksdk.js';
-import type { Endpoints, Pkce } from './pkg/kicksdk.js';
+import type { Endpoints, Pkce, FollowedChannel } from './pkg/kicksdk.js';
 
 /** The Origin Kick's realtime server accepts. */
 export const REQUIRED_ORIGIN: 'https://kick.com';
@@ -150,3 +150,23 @@ export interface ChatOptions {
  * none is given.
  */
 export function connectChat(options: ChatOptions): { close(): void };
+
+export interface FetchAllFollowedOptions {
+  /** The viewer's session token. Keep it secret, never log it. */
+  session: string;
+  /** Kick's URLs to use instead; a key left out or undefined stays Kick's. */
+  endpoints?: Endpoints | undefined;
+  /** The fetch to make Kick's requests with. Default: the global fetch. */
+  fetch?: typeof fetch | undefined;
+  /** Maximum number of pages to fetch before stopping. Default: 1000. */
+  maxPages?: number | undefined;
+  /** Abort signal to cancel the operation. */
+  signal?: AbortSignal | undefined;
+}
+
+/**
+ * Fetches every followed channel for the viewer session. Sequential requests (5 per page)
+ * until all channels are retrieved.
+ */
+export function fetchAllFollowed(options: FetchAllFollowedOptions): Promise<FollowedChannel[]>;
+

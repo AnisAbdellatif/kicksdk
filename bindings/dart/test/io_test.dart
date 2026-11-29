@@ -390,6 +390,104 @@ void main() {
     expect(drops, isEmpty);
     expect(printed.lines.single, startsWith('kicksdk: Bad state: after close'));
   });
+
+  test('fetchAllFollowed: pages 3 times, dedupes, and returns channels in order', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final requestedCursors = <String?>[];
+    server.listen((req) async {
+      expect(req.headers.value('authorization'), 'Bearer sess');
+      final cursor = req.uri.queryParameters['cursor'];
+      requestedCursors.add(cursor);
+      Map<String, dynamic> ch(int id) => {
+        'channel_id': id,
+        'channel_slug': 'ch$id',
+        'user_username': 'u$id',
+        'is_live': false,
+      };
+      if (cursor == null) {
+        req.response.write(
+          jsonEncode({
+            'channels': [for (var i = 1; i <= 5; i++) ch(i)],
+            'nextCursor': 5,
+          }),
+        );
+      } else if (cursor == '5') {
+        req.response.write(
+          jsonEncode({
+            'channels': [for (var i = 5; i <= 9; i++) ch(i)],
+            'nextCursor': 10,
+          }),
+        );
+      } else if (cursor == '10') {
+        req.response.write(
+          jsonEncode({
+            'channels': [ch(10), ch(11)],
+          }),
+        );
+      }
+      await req.response.close();
+    });
+
+    final endpoints = {'website': 'http://127.0.0.1:${server.port}'};
+    final all = await fetchAllFollowed('sess', endpoints: endpoints);
+    expect(requestedCursors, [null, '5', '10']);
+    expect(all, hasLength(11));
+    expect([for (final c in all) c['channel_id']], [for (var i = 1; i <= 11; i++) i]);
+    await server.close(force: true);
+  });
+
+  test('fetchAllFollowed: guards and errors', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    var mode = 'not-advancing';
+    server.listen((req) async {
+      if (mode == 'not-advancing') {
+        req.response.write(
+          jsonEncode({
+            'channels': [
+              {'channel_id': 1, 'channel_slug': 'c1'},
+            ],
+            'nextCursor': 5,
+          }),
+        );
+      } else if (mode == 'max-pages') {
+        final cursor = int.tryParse(req.uri.queryParameters['cursor'] ?? '0') ?? 0;
+        req.response.write(
+          jsonEncode({
+            'channels': [
+              {'channel_id': cursor + 1, 'channel_slug': 'c$cursor'},
+            ],
+            'nextCursor': cursor + 5,
+          }),
+        );
+      } else if (mode == '401') {
+        req.response.statusCode = 401;
+        req.response.write('{"message":"Unauthenticated."}');
+      }
+      await req.response.close();
+    });
+
+    final endpoints = {'website': 'http://127.0.0.1:${server.port}'};
+
+    mode = 'not-advancing';
+    await expectLater(
+      () => fetchAllFollowed('sess', endpoints: endpoints),
+      throwsA(isA<StateError>().having((e) => e.message, 'message', 'followed: cursor did not advance (5 -> 5)')),
+    );
+
+    mode = 'max-pages';
+    await expectLater(
+      () => fetchAllFollowed('sess', endpoints: endpoints, maxPages: 2),
+      throwsA(isA<StateError>().having((e) => e.message, 'message', 'followed: more than 2 pages; stopping')),
+    );
+
+    mode = '401';
+    await expectLater(
+      () => fetchAllFollowed('sess', endpoints: endpoints),
+      throwsA(isA<KickException>().having((e) => e.status, 'status', 401)),
+    );
+
+    await server.close(force: true);
+  });
 }
 
 /// A stderr that keeps what is written.

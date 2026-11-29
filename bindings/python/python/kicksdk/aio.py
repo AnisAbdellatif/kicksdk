@@ -84,10 +84,10 @@ except ImportError as e:
         name=e.name,
     ) from e
 
-from . import KickError, Request
+from . import KickError, Request, website
 from . import realtime as rt
 
-__all__ = ["connect_chat", "ChatFeed", "ChatDrop", "Event"]
+__all__ = ["connect_chat", "ChatFeed", "ChatDrop", "Event", "fetch_all_followed"]
 
 Event = Dict[str, Any]
 """An ``event`` action: ``{"action": "event", "channel", "name", "data", "event"}``."""
@@ -571,3 +571,51 @@ def connect_chat(
         http=http,
         backoff=backoff,
     )
+
+
+async def fetch_all_followed(
+    session: str,
+    *,
+    http: Optional[httpx.AsyncClient] = None,
+    endpoints: Optional[Mapping[str, str]] = None,
+    max_pages: int = 1000,
+) -> list[dict]:
+    """Fetches every followed channel for the viewer session.
+
+    Requests pages sequentially (5 channels per page) until all channels are
+    retrieved.
+    """
+    if http is not None:
+        return await _fetch_all_followed(http, session, endpoints, max_pages)
+    async with httpx.AsyncClient(timeout=10) as client:
+        return await _fetch_all_followed(client, session, endpoints, max_pages)
+
+
+async def _fetch_all_followed(
+    http: httpx.AsyncClient,
+    session: str,
+    endpoints: Optional[Mapping[str, str]],
+    max_pages: int,
+) -> list[dict]:
+    channels: list[dict] = []
+    seen: set[Any] = set()
+    cursor: Optional[int] = None
+    pages = 0
+    while True:
+        if pages == max_pages:
+            raise KickError("invalid", None, f"followed: more than {max_pages} pages; stopping")
+        status, body = await _send(http, website.followed_request(session, cursor=cursor, endpoints=endpoints))
+        pages += 1
+        page = website.parse_followed(status, body)
+        for c in page.get("channels", []):
+            key = c.get("channel_id") if c.get("channel_id") is not None else c.get("slug")
+            if key not in seen:
+                seen.add(key)
+                channels.append(c)
+        nxt = page.get("next_cursor")
+        if nxt is None:
+            return channels
+        if cursor is not None and nxt <= cursor:
+            raise KickError("invalid", None, f"followed: cursor did not advance ({cursor} -> {nxt})")
+        cursor = nxt
+
