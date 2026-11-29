@@ -80,6 +80,10 @@ void main() {
       Website.rewriteHlsPrefetch('https://e.invalid/a/m.m3u8', '#EXT-X-PREFETCH:s.ts\n'),
       contains('https://e.invalid/a/s.ts'),
     );
+    expect(
+      Website.thumbnailUrl(205, height: 360),
+      'https://web.kick.com/api/v1/channels/205/thumbnail.jpeg?height=360',
+    );
     expect(Website.emotesRequest('abc').url.toString(), 'https://kick.com/emotes/abc');
     expect(() => Website.sessionRequest('sess', 'GET', '/api/../x'), throwsA(isA<KickException>()));
     expect(Website.searchRequest('a b').url.toString(), 'https://kick.com/api/search?searched_word=a%20b');

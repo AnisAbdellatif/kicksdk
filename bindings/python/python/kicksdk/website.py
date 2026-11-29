@@ -141,6 +141,11 @@ def rewrite_hls_prefetch(base: str, playlist: str) -> str:
     return _call("hls.rewrite_prefetch", base=base, playlist=playlist)
 
 
+def thumbnail_url(channel_id: int, height: int = 720, endpoints: E = None) -> str:
+    """The preview image of a live channel (a plain GET, no session)."""
+    return _call("website.thumbnail_url", channel_id=channel_id, height=height, endpoints=endpoints)
+
+
 def emotes_request(channel_slug: str, endpoints: E = None) -> Request:
     return _request("website.emotes_request", channel_slug=channel_slug, endpoints=endpoints)
 

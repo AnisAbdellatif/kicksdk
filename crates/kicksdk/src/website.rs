@@ -86,7 +86,8 @@ pub struct WebsiteChannel {
     pub verified: Option<bool>,
     /// The owner's bio.
     pub bio: Option<String>,
-    /// The live stream's preview image, when live.
+    /// The live stream's preview image address as the answer carries it, when
+    /// live. A plain client is refused it (403): use [`thumbnail_url()`].
     pub thumbnail_url: Option<String>,
     /// The live stream's category (its first), when live.
     pub category: Option<String>,
@@ -544,6 +545,22 @@ pub fn parse_user(status: u16, body: &str) -> Result<SessionUser, Error> {
     })
 }
 
+/// The preview image of a channel's live stream: a plain GET, no session, a
+/// JPEG that Kick refreshes while the channel is live (`height` 160, 360, 480,
+/// 720 or 1080 are what kick.com asks for). Offline channels answer an error.
+///
+/// Use this, not [`WebsiteChannel::thumbnail_url`]: that one (a
+/// `stream.kick.com/thumbnails/...` address) is what the channel answer
+/// carries, but answered 403 to a plain client on 2026-11-29. Lives on
+/// `web.kick.com`, derived from `endpoints.realtime`'s parent.
+pub fn thumbnail_url(endpoints: &Endpoints, channel_id: ChannelId, height: u32) -> Result<String, Error> {
+    if !(1..=2160).contains(&height) {
+        return Err(Error::Invalid(format!("{height} pixels; 1 to 2160")));
+    }
+    let root = endpoints.realtime.strip_suffix("/realtime").unwrap_or(&endpoints.realtime);
+    Ok(format!("{root}/channels/{channel_id}/thumbnail.jpeg?height={height}"))
+}
+
 /// One emote, as [`parse_emotes`] returns it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[non_exhaustive]
@@ -962,6 +979,18 @@ mod tests {
         let j = parse_json(200, r#"{"ok":true}"#).unwrap();
         assert_eq!(j["ok"], true);
         assert_eq!(parse_json(404, "{}").unwrap_err().status(), Some(404));
+    }
+
+    #[test]
+    fn thumbnail_lives_on_the_web_host() {
+        let e = Endpoints::default();
+        assert_eq!(
+            thumbnail_url(&e, ChannelId(205), 360).unwrap(),
+            "https://web.kick.com/api/v1/channels/205/thumbnail.jpeg?height=360"
+        );
+        assert!(thumbnail_url(&e, ChannelId(205), 0).is_err());
+        let local = Endpoints::default().with_realtime("http://localhost:1/realtime");
+        assert!(thumbnail_url(&local, ChannelId(1), 160).unwrap().starts_with("http://localhost:1/channels/1/"));
     }
 
     #[test]

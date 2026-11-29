@@ -622,6 +622,9 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_user(s, b))
         }
+        "website.thumbnail_url" => {
+            ok(website::thumbnail_url(&a.endpoints()?, ChannelId(a.u64("channel_id")?), a.u64("height")? as u32))
+        }
         "website.emotes_request" => ok(website::emotes_request(&a.endpoints()?, a.str("channel_slug")?)),
         "website.parse_emotes" => {
             let (s, b) = a.status_body()?;
@@ -953,6 +956,7 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_user",
     "hls.parse_master",
     "hls.rewrite_prefetch",
+    "website.thumbnail_url",
     "website.emotes_request",
     "website.parse_emotes",
     "website.search_request",

@@ -62,6 +62,7 @@ def test_website_session_endpoints() -> None:
     u = website.user_request("sess")
     assert u.url == "https://kick.com/api/v1/user"
     assert ("authorization", "Bearer sess") in u.headers
+    assert website.thumbnail_url(205, 360) == "https://web.kick.com/api/v1/channels/205/thumbnail.jpeg?height=360"
     assert website.emotes_request("abc").url == "https://kick.com/emotes/abc"
 
     with pytest.raises(KickError):

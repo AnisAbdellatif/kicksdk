@@ -158,6 +158,7 @@ test('website followedRequest and sessionRequest', () => {
   assert.equal(u.url, 'https://kick.com/api/v1/user');
   assert.deepEqual(u.headers.find(([k]) => k.toLowerCase() === 'authorization'), ['authorization', 'Bearer sess']);
 
+  assert.equal(sdk.thumbnailUrl(205, 360), 'https://web.kick.com/api/v1/channels/205/thumbnail.jpeg?height=360');
   assert.equal(sdk.emotesRequest('abc').url, 'https://kick.com/emotes/abc');
   assert.throws(() => sdk.sessionRequest('sess', 'GET', '/api/../x'));
 });

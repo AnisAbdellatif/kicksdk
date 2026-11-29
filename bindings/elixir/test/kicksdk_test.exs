@@ -103,6 +103,9 @@ defmodule KicksdkTest do
     assert {:ok, user} = Website.user_request("sess")
     assert user["url"] == "https://kick.com/api/v1/user"
     assert {"authorization", "Bearer sess"} in user["headers"]
+    assert {:ok, "https://web.kick.com/api/v1/channels/205/thumbnail.jpeg?height=360"} =
+             Website.thumbnail_url(205, 360)
+
     assert {:ok, emotes} = Website.emotes_request("abc")
     assert emotes["url"] == "https://kick.com/emotes/abc"
 

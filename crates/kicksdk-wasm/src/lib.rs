@@ -1120,6 +1120,12 @@ pub fn rewrite_hls_prefetch(base: &str, playlist: &str) -> String {
     kicksdk::hls::rewrite_prefetch(base, playlist)
 }
 
+/// The preview image URL of a live channel.
+#[wasm_bindgen(js_name = thumbnailUrl)]
+pub fn thumbnail_url(channel_id: Num, height: u32, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::thumbnail_url(&to_endpoints(endpoints)?, ChannelId(id("channelId", &channel_id)?), height))
+}
+
 /// A channel's emote sets (no session).
 #[wasm_bindgen(js_name = emotesRequest, unchecked_return_type = "HttpRequest")]
 pub fn emotes_request(channel_slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {

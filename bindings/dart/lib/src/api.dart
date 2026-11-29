@@ -790,6 +790,11 @@ abstract final class Website {
   static String rewriteHlsPrefetch(String base, String playlist) =>
       native.call('hls.rewrite_prefetch', {'base': base, 'playlist': playlist}) as String;
 
+  /// The preview image of a live channel (a plain GET, no session). Prefer it to the channel's own `thumbnail_url`,
+  /// which Kick's CDN refuses a plain client.
+  static String thumbnailUrl(int channelId, {int height = 720, Map<String, String>? endpoints}) =>
+      native.call('website.thumbnail_url', _with(endpoints, {'channel_id': channelId, 'height': height})) as String;
+
   /// A channel's emote sets (`GET /emotes/<slug>`, no session): `[{id, name, emotes: [{id, name, channel_id, subscribers_only}]}]`.
   static KickRequest emotesRequest(String channelSlug, {Map<String, String>? endpoints}) =>
       _req('website.emotes_request', {'channel_slug': channelSlug}, endpoints);

@@ -215,6 +215,16 @@ defmodule Kicksdk.Website do
   def rewrite_hls_prefetch(base, playlist),
     do: Kicksdk.call("hls.rewrite_prefetch", %{base: base, playlist: playlist})
 
+  @doc "The preview image URL of a live channel (a plain GET, no session)."
+  @spec thumbnail_url(integer(), integer(), Kicksdk.endpoints()) :: Kicksdk.result(String.t())
+  def thumbnail_url(channel_id, height \\ 720, endpoints \\ nil),
+    do:
+      Kicksdk.call("website.thumbnail_url", %{
+        channel_id: channel_id,
+        height: height,
+        endpoints: endpoints
+      })
+
   @doc "A channel's emote sets (`GET /emotes/<slug>`, no session)."
   @spec emotes_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
   def emotes_request(channel_slug, endpoints \\ nil),
