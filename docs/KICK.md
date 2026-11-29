@@ -763,7 +763,8 @@ name only the message id: the text has to come from the chat log.
   pin; kicksdk passes the number through without a unit.
 - **Sending a plain message**: only replies have been sent (§5.3); a plain
   message is presumably the same call with `type: "message"` and no
-  `metadata`, unverified.
+  `metadata`, unverified. `website::send_request` without `reply_to` sends
+  exactly that; a recording of one would settle it.
 
 ## 9. Where this lives in kicksdk
 
