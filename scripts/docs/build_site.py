@@ -181,6 +181,8 @@ viewer's follows with their <code>session_token</code>; <code>fetchAllFollowed</
 <code>fetch_all_followed</code> (Python) fetch them all.</li>
 <li><strong>Any session endpoint:</strong> <code>session_request</code> builds a validated call to any other
 <code>kick.com/api/</code> path as the viewer. The session token is a full-account credential: never log it.</li>
+<li><strong>Mentions and links:</strong> <code>parse_rich</code> splits <code>@mentions</code> and
+<code>http(s)://</code> links out of chat text, as <code>parse</code> does emotes; <code>parse</code> is unchanged.</li>
 </ul>
 
 <h2>Install</h2>

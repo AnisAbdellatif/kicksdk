@@ -1,7 +1,8 @@
 //! Chat message text.
 //!
 //! Kick sends emotes inline, as `[emote:<id>:<name>]`, and leaves drawing
-//! them to the client. [`parse`] splits a message into text and emotes.
+//! them to the client. [`parse`] splits a message into text and emotes;
+//! [`parse_rich`] also splits out `@mentions` and links.
 
 use serde::Serialize;
 
@@ -23,6 +24,18 @@ pub enum Part {
         name: String,
         /// How many in a row, with `combine`; 1 otherwise.
         count: u32,
+    },
+    /// An `@mention`, from [`parse_rich`]. Whether the name is a real user is
+    /// unknown; `website::channel_user_request` answers 404 for names the
+    /// channel does not know.
+    Mention {
+        /// The name, without the `@`.
+        username: String,
+    },
+    /// An `http(s)://` link, from [`parse_rich`].
+    Link {
+        /// The URL, without trailing punctuation.
+        url: String,
     },
 }
 
@@ -71,6 +84,75 @@ pub fn parse(content: &str, combine: bool) -> Vec<Part> {
         parts.push(Part::Text { text: between });
     }
     parts
+}
+
+/// [`parse`], then each text part split further into text, `@mentions` and
+/// `http(s)://` links. A mention is `@` and 1+ of `[A-Za-z0-9_]`, with no
+/// letter, digit or `_` just before the `@` (so `a@b.com` is text). A link
+/// runs to the next whitespace, less trailing `.,!?;:'"` and a trailing `)`
+/// when it has no `(`. Linear in the length of `content`.
+pub fn parse_rich(content: &str, combine: bool) -> Vec<Part> {
+    let mut out = Vec::new();
+    for part in parse(content, combine) {
+        match part {
+            Part::Text { text } => split_text(&text, &mut out),
+            p => out.push(p),
+        }
+    }
+    out
+}
+
+/// Pushes `s` as text, mention and link parts. `@` and `h` are ASCII, so a
+/// byte matching one is always a char boundary.
+fn split_text(s: &str, out: &mut Vec<Part>) {
+    let (mut start, mut i) = (0, 0);
+    while i < s.len() {
+        let found = match s.as_bytes()[i] {
+            b'@' => mention_at(s, i).map(|end| (end, Part::Mention { username: s[i + 1..end].to_owned() })),
+            b'h' | b'H' => link_at(s, i).map(|end| (end, Part::Link { url: s[i..end].to_owned() })),
+            _ => None,
+        };
+        match found {
+            Some((end, part)) => {
+                if start < i {
+                    out.push(Part::Text { text: s[start..i].to_owned() });
+                }
+                out.push(part);
+                (start, i) = (end, end);
+            }
+            None => i += 1,
+        }
+    }
+    if start < s.len() {
+        out.push(Part::Text { text: s[start..].to_owned() });
+    }
+}
+
+/// The end of a mention whose `@` is at `i`.
+fn mention_at(s: &str, i: usize) -> Option<usize> {
+    if s[..i].chars().next_back().is_some_and(|c| c.is_alphanumeric() || c == '_') {
+        return None;
+    }
+    let n = s.as_bytes()[i + 1..].iter().take_while(|b| b.is_ascii_alphanumeric() || **b == b'_').count();
+    (n > 0).then_some(i + 1 + n)
+}
+
+/// The end of a link starting at `i`. A failed one is a scheme and
+/// punctuation only, with no `h` to start another scan in it, so no stretch
+/// is scanned twice.
+// shortcut: scheme-less links (kick.com/x) stay text; add when asked
+fn link_at(s: &str, i: usize) -> Option<usize> {
+    const TRAILING: &[char] = &['.', ',', '!', '?', ';', ':', '\'', '"'];
+    let rest = &s[i..];
+    let scheme = ["https://", "http://"]
+        .into_iter()
+        .find(|p| rest.get(..p.len()).is_some_and(|h| h.eq_ignore_ascii_case(p)))?
+        .len();
+    let mut url = rest[..rest.find(char::is_whitespace).unwrap_or(rest.len())].trim_end_matches(TRAILING);
+    if !url.contains('(') {
+        url = url.strip_suffix(')').unwrap_or(url).trim_end_matches(TRAILING);
+    }
+    (url.len() > scheme).then_some(i + url.len())
 }
 
 enum Token {
@@ -157,6 +239,58 @@ mod tests {
         let evil = "[emote:1:a".repeat(200_000) + "]";
         let parts = parse(&evil, true);
         assert_eq!(parts.len(), 2);
+        assert!(start.elapsed() < std::time::Duration::from_secs(5));
+    }
+
+    fn mention(u: &str) -> Part {
+        Part::Mention { username: u.into() }
+    }
+    fn link(u: &str) -> Part {
+        Part::Link { url: u.into() }
+    }
+
+    #[test]
+    fn rich_splits_mentions() {
+        assert_eq!(parse_rich("@bob hi", false), vec![mention("bob"), text(" hi")]);
+        assert_eq!(parse_rich("hi @Bob_1 there", false), vec![text("hi "), mention("Bob_1"), text(" there")]);
+        assert_eq!(parse_rich("(@a),@b!", false), vec![text("("), mention("a"), text("),"), mention("b"), text("!")]);
+        assert_eq!(parse_rich("mail a@b.com", false), vec![text("mail a@b.com")]);
+        assert_eq!(parse_rich("é@x", false), vec![text("é@x")]);
+        assert_eq!(parse_rich("@ alone @", false), vec![text("@ alone @")]);
+    }
+
+    #[test]
+    fn rich_splits_links() {
+        assert_eq!(
+            parse_rich("see https://kick.com/a?b=1. ok", false),
+            vec![text("see "), link("https://kick.com/a?b=1"), text(". ok")]
+        );
+        assert_eq!(parse_rich("(HTTP://x.y/z)!", false), vec![text("("), link("HTTP://x.y/z"), text(")!")]);
+        assert_eq!(
+            parse_rich("https://en.wikipedia.org/wiki/A_(b)", false),
+            vec![link("https://en.wikipedia.org/wiki/A_(b)")]
+        );
+        assert_eq!(parse_rich("https:// http://. kick.com/x", false), vec![text("https:// http://. kick.com/x")]);
+    }
+
+    #[test]
+    fn rich_mixes_with_emotes_and_leaves_parse_alone() {
+        let s = "@bob [emote:1:A] [emote:1:A] look https://x.io/@y, ok";
+        assert_eq!(
+            parse_rich(s, true),
+            vec![mention("bob"), text(" "), emote("1", "A", 2), text(" look "), link("https://x.io/@y"), text(", ok")]
+        );
+        assert_eq!(parse(s, true), vec![text("@bob "), emote("1", "A", 2), text(" look https://x.io/@y, ok")]);
+        assert_eq!(parse_rich("", false), vec![]);
+    }
+
+    #[test]
+    fn rich_takes_linear_time() {
+        let start = std::time::Instant::now();
+        for evil in ["a@".repeat(300_000), "@".repeat(300_000), "https://. ".repeat(100_000), "hhttp:".repeat(100_000)]
+        {
+            assert_eq!(parse_rich(&evil, false), vec![text(&evil)]);
+        }
         assert!(start.elapsed() < std::time::Duration::from_secs(5));
     }
 

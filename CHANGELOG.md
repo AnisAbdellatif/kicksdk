@@ -8,6 +8,9 @@
 - `website::session_request` (generic validated builder for kick.com website endpoints) and `website::parse_json`.
 - `fetchAllFollowed` / `fetch_all_followed` helper in JS, Python (aio), and Dart (io) for paginating all followed channels.
 
+### Content
+- `content::parse_rich` (`parseContentRich`, `parse_rich`, `parseRich`, `parse_content_rich`): `parse` plus `mention` and `link` parts; `parse` is unchanged.
+
 ## 0.3.0
 
 Kick's public API, brought up to date with its docs and spec (2026-11-15).

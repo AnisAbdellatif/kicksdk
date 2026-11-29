@@ -55,7 +55,7 @@ docs/releasing.md has the details.
 | `website` | `kick.com/api`, Kick's own frontend | Chatroom id, follower total, live state, chat history and pin, user cards, channel search; with the viewer's `session_token`: followed channels, moderating and sending, and any other session endpoint (`session_request`) |
 | `realtime` | Kick's chat feed (Centrifugo) | Where to connect, the guest token, and a `Session` state machine: connect, subscribe, pings, token refresh, reconnect timing |
 | `events` | The feed's events | Chat messages, deletions, bans, pins, subs, gifted subs, Kicks, rewards, hosts, live/offline, polls, typed. Unknown events come out by name, never as errors |
-| `content` | Message text | `[emote:id:name]` tokens split out, runs combined |
+| `content` | Message text | `[emote:id:name]` tokens split out, runs combined; `parse_rich` also splits `@mentions` and links |
 | `webhooks` | Official webhooks | Headers, RSA signature verification, typed bodies |
 
 Everything rests on [`docs/KICK.md`](docs/KICK.md): every fact about Kick,

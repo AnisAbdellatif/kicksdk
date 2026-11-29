@@ -27,6 +27,11 @@ void main() {
     expect(host['viewers'], 3);
     expect(Events.parse('New', '{}'), {'type': 'unknown', 'name': 'New'});
     expect(Content.parse('[emote:1:X] [emote:1:X]', combine: true).single['count'], 2);
+    expect(Content.parseRich('@a https://x.y'), [
+      {'type': 'mention', 'username': 'a'},
+      {'type': 'text', 'text': ' '},
+      {'type': 'link', 'url': 'https://x.y'},
+    ]);
   });
 
   test('requests carry the origin; endpoints can be overridden', () {

@@ -238,6 +238,7 @@ pub fn call(name: &str, args: &Value) -> Out {
     match name {
         "events.parse" => to(events::parse(a.str("name")?, a.value("data").unwrap_or(&Value::Null))),
         "content.parse" => to(content::parse(a.str("text")?, a.bool("combine")?)),
+        "content.parse_rich" => to(content::parse_rich(a.str("text")?, a.bool("combine")?)),
         "content.emote_url" => ok(content::emote_url(a.str("id")?)),
 
         "realtime.chat_channels" => {
@@ -838,6 +839,7 @@ impl SessionHandle {
 pub const FUNCTIONS: &[&str] = &[
     "events.parse",
     "content.parse",
+    "content.parse_rich",
     "content.emote_url",
     "realtime.chat_channels",
     "realtime.chat_connection_request",
@@ -1029,6 +1031,10 @@ mod tests {
         }
         assert!(call("content.parse", &json!({"text": "hi", "combine": true})).is_ok());
         assert!(call("content.parse", &json!({"text": "hi", "combine": null})).is_ok());
+        assert_eq!(
+            call("content.parse_rich", &json!({"text": "@a https://x.y", "combine": false})).unwrap(),
+            json!([{"type": "mention", "username": "a"}, {"type": "text", "text": " "}, {"type": "link", "url": "https://x.y"}])
+        );
         for bad in [json!("true"), json!(1), json!(0)] {
             let e = call("content.parse", &json!({"text": "hi", "combine": bad})).unwrap_err();
             assert_eq!((e.kind, e.message.as_str()), ("call", "`combine` must be a boolean"), "{bad}");

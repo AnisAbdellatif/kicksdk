@@ -25,6 +25,9 @@ defmodule KicksdkTest do
 
     assert Events.parse("NewThing", "{}") == %{"type" => "unknown", "name" => "NewThing"}
     assert [%{"type" => "emote", "count" => 2}] = Events.parse_content("[emote:1:X] [emote:1:X]", true)
+
+    assert [%{"type" => "mention", "username" => "a"}, %{"type" => "text"}, %{"type" => "link", "url" => "https://x.y"}] =
+             Events.parse_content_rich("@a https://x.y")
   end
 
   test "requests carry Kick's origin and tuple headers; endpoints can be overridden" do

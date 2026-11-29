@@ -75,6 +75,13 @@ export interface VerifiedWebhook {
   event: { type: string; [key: string]: unknown };
 }
 
+/** One piece of a message, from `parseContent` (text and emotes) or `parseContentRich` (all four). */
+export type ContentPart =
+  | { type: "text"; text: string }
+  | { type: "emote"; id: string; name: string; count: number }
+  | { type: "mention"; username: string }
+  | { type: "link"; url: string };
+
 /** A request for `fetch`: what every `…Request` function returns. */
 export interface HttpRequest {
   method: string;
@@ -339,6 +346,9 @@ extern "C" {
     /// `VerifiedWebhook` on the TypeScript side.
     #[wasm_bindgen(typescript_type = "VerifiedWebhook")]
     pub type VerifiedWebhook;
+    /// `ContentPart[]` on the TypeScript side.
+    #[wasm_bindgen(typescript_type = "ContentPart[]")]
+    pub type ContentParts;
     /// An id: a JS number, checked by [`id`].
     #[wasm_bindgen(typescript_type = "number")]
     pub type Id;
@@ -592,8 +602,14 @@ pub fn parse_event(name: &str, data: JsValue) -> Result<JsValue, JsValue> {
 
 /// A message's text and emotes.
 #[wasm_bindgen(js_name = parseContent)]
-pub fn parse_content(text: &str, combine: Flag) -> Result<JsValue, JsValue> {
-    out(&content::parse(text, flag("combine", combine)?))
+pub fn parse_content(text: &str, combine: Flag) -> Result<ContentParts, JsValue> {
+    Ok(out(&content::parse(text, flag("combine", combine)?))?.unchecked_into())
+}
+
+/// As `parseContent`, with `@mentions` and `http(s)://` links split out too.
+#[wasm_bindgen(js_name = parseContentRich)]
+pub fn parse_content_rich(text: &str, combine: Flag) -> Result<ContentParts, JsValue> {
+    Ok(out(&content::parse_rich(text, flag("combine", combine)?))?.unchecked_into())
 }
 
 /// An emote's image URL.
