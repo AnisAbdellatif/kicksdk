@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0-beta.1
 
 ### Website API
 - `website::followed_request` and `website::parse_followed` (`GET /api/v2/channels/followed`).

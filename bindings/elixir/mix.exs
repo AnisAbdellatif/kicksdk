@@ -1,7 +1,7 @@
 defmodule Kicksdk.MixProject do
   use Mix.Project
 
-  @version "0.3.0"
+  @version "0.4.0-beta.1"
   @source "https://github.com/AnisAbdellatif/kicksdk"
 
   def project do
