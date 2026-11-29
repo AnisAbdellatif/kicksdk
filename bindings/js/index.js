@@ -557,7 +557,8 @@ export function connectChat(o) {
  * @returns {Promise<import('./pkg/kicksdk.js').FollowedChannel[]>}
  */
 export async function fetchAllFollowed(o) {
-  const fetchImpl = o.fetch || globalThis.fetch;
+  // Unbound window.fetch throws "Illegal invocation" in browsers.
+  const fetchImpl = o.fetch || ((...a) => globalThis.fetch(...a));
   const maxPages = o.maxPages ?? 1000;
   const { session, endpoints, signal } = o;
   const channels = [];
