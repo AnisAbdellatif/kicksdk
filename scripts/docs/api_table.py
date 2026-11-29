@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LANGS = ["rust", "javascript", "python", "dart", "elixir"]
-MODULES = r"(events|content|realtime|public_api|website|webhooks|oauth|chat|moderation|channels|rewards|ads|drops)"
+MODULES = r"(hls|events|content|realtime|public_api|website|webhooks|oauth|chat|moderation|channels|rewards|ads|drops)"
 # Modules under `kicksdk::public_api`, named on their own in dispatch.
 PUBLIC_API_SUBMODULES = {"chat", "moderation", "channels", "rewards", "ads", "drops"}
 # Dispatch names that are not a module function of the same name.

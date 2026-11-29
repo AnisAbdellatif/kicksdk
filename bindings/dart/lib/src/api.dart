@@ -775,6 +775,26 @@ abstract final class Website {
   static KickRequest followedRequest(String session, {int? cursor, Map<String, String>? endpoints}) =>
       _req('website.followed_request', {'session': session, 'cursor': cursor}, endpoints);
   static Json parseFollowed(int status, String body) => _parse('website.parse_followed', status, body);
+
+  /// The signed-in viewer's own account (`GET /api/v1/user`): `{id, username, channel_slug, channel_id, profile_picture}`.
+  static KickRequest userRequest(String session, {Map<String, String>? endpoints}) =>
+      _req('website.user_request', {'session': session}, endpoints);
+  static Json parseUser(int status, String body) => _parse('website.parse_user', status, body);
+
+  /// The variants of a live channel's HLS master playlist (its `playback_url`), highest bandwidth first:
+  /// `[{url, id, bandwidth, height, fps, codec}]`. Hand a player one variant's `url`, never the master.
+  static List<Json> parseHlsMaster(String base, String playlist) =>
+      (native.call('hls.parse_master', {'base': base, 'playlist': playlist}) as List).cast<Json>();
+
+  /// A live variant playlist with its `#EXT-X-PREFETCH` entries turned into segments (URIs made absolute).
+  static String rewriteHlsPrefetch(String base, String playlist) =>
+      native.call('hls.rewrite_prefetch', {'base': base, 'playlist': playlist}) as String;
+
+  /// A channel's emote sets (`GET /emotes/<slug>`, no session): `[{id, name, emotes: [{id, name, channel_id, subscribers_only}]}]`.
+  static KickRequest emotesRequest(String channelSlug, {Map<String, String>? endpoints}) =>
+      _req('website.emotes_request', {'channel_slug': channelSlug}, endpoints);
+  static List<Json> parseEmotes(int status, String body) =>
+      _parse<List>('website.parse_emotes', status, body).cast<Json>();
   static KickRequest searchRequest(String query, {Map<String, String>? endpoints}) =>
       _req('website.search_request', {'query': query}, endpoints);
   static List<Json> parseSearch(int status, String body) =>

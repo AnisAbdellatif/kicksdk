@@ -1,4 +1,14 @@
 # Changelog
+## Unreleased
+### Website API
+- `website::user_request` and `website::parse_user` (`GET /api/v1/user`, with the viewer's session): `SessionUser` {`id`, `username`, `channel_slug`, `channel_id`, `profile_picture`}. Kick's answer also carries the email, birthdate and linked-account ids; none are passed on. Recorded 2026-11-29.
+- `fetchSessionUser` helper in Dart (io).
+- `website::emotes_request` and `website::parse_emotes` (`GET /emotes/<slug>`, no session): `EmoteSet` {`id`, `name`, `emotes`: [`Emote` {`id`, `name`, `channel_id`, `subscribers_only`}]}; the channel's own set first, then Kick's `Global` and `Emojis`. `fetchEmotes` helper in Dart (io). Recorded 2026-11-29.
+- `WebsiteChannel` gains `bio`, `thumbnail_url`, `category` (the live stream's first) and `started_at` (Kick's `start_time`, UTC), the last three only while live.
+- `website::parse_action` (and so a failed send) now carries Kick's own reason as the error excerpt: top-level `message` (401/403/422, plus the first field complaint under `errors`) or `status.message`, instead of the first 200 characters of the body. Recorded refusals: 422 empty content, 403 signed out.
+- `hls::parse_master` and `hls::rewrite_prefetch` (pure text, no I/O): the ladder of a live channel's `playback_url` master playlist (`HlsVariant` {`url`, `id`, `bandwidth`, `height`, `fps`, `codec`}, highest bandwidth first), and a variant playlist with AWS IVS's `#EXT-X-PREFETCH` segments turned into ordinary ones so a player starts at the live edge. In Dart `Website.parseHlsMaster` / `rewriteHlsPrefetch` and the `fetchLiveVariants`, `fetchChannel` and `sendChatMessage` helpers (io); the same two functions in Python, Elixir and JS (`parseHlsMaster`, `rewriteHlsPrefetch`). Recorded 2026-11-29 (`fixtures/hls/`).
+- A plain chat message (`website::send_request` without `reply_to`) is **verified**: 200, the message under `data`, echoing `message_ref` under `data.metadata`.
+
 
 ## 0.4.0-beta.2
 

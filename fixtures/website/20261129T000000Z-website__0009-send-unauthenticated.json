@@ -1,0 +1,1 @@
+{"elapsed_ms":0,"kind":"http","recorded_at":"2026-11-29T00:00:00.000Z","request":{"method":"POST","url":"https://kick.com/seg-1/v2/messages/send/900000090"},"response":{"body":"{\"message\":\"User is not authenticated.\"}","status":403}}

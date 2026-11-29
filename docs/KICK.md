@@ -458,16 +458,18 @@ What BetterChat and KickPlus use against the live site. *(client, 2026-10)*
 | `GET kick.com/api/v2/channels/<channel id>/messages` | None | Recent chat (`data.messages`, newest first) and `data.pinned_message` (the pin event's shape plus `finish_at`). Note: by **channel id**, not slug |
 | `GET kick.com/api/v2/channels/<slug>/users/<username>` | None | A user as the channel sees them: `following_since`, `subscribed_for`, `is_moderator`, `banned`, badges. **404** when the channel does not know the name (BetterChat uses it to tell `@user` from `@word`) |
 | `GET kick.com/api/v2/channels/<slug>/me` | Session | `is_moderator`, `is_broadcaster`, `is_super_admin`; 401/403 signed out |
+| `GET kick.com/api/v1/user` | Session (401/403 without) | The account itself. Recorded 2026-11-29 (`fixtures/website/`): top-level `id`, `username`, `profilepic` (null when unset), `streamer_channel` {`id`, `slug`, …}, plus personal data kicksdk drops (`email`, `birthdate`, `google_id`, `phone`, …). Unlike the `/api/v2/` rows it is `/api/v1/` |
 | `GET kick.com/api/v2/channels/followed[?cursor=N]` | Session (401 without) | Pages of 5, live first: `{channels: [{channel_id, channel_slug, user_username, is_live, viewer_count, session_title, category_name, profile_picture}], nextCursor}`; recorded 2026-11-29 (`fixtures/website/`); `nextCursor` is an offset, `session_title` null when offline |
 | `GET kick.com/api/search?searched_word=Q` | None | Up to 20 channels: `{channels: [{id, user_id, slug, isLive, followers_count, verified, playback_url, user: {username, profilePic}}], categories, livestreams}`; 400 `Please enter at least 3 characters` for shorter queries; `playback_url` is signed; recorded 2026-11-29 (`fixtures/website/`) |
 | `GET kick.com/api/v2/channels/<slug>/chatroom` | None | Chat rules: `{id (chatroom id), slow_mode: {enabled, message_interval}, subscribers_mode: {enabled}, followers_mode: {enabled, min_duration}, emotes_mode: {enabled}, account_age: {enabled, min_duration}, pinned_message, show_quick_emotes, show_banners, gifts_enabled, gifts_week_enabled, gifts_month_enabled}` (the last five `{enabled}`). Units inferred: `message_interval` seconds, `min_duration` minutes (43830 seen for account age: exactly 1/12 of 365.25 days). **404** `Channel not found.` for an unknown slug; recorded 2026-11-29 (`fixtures/website/`) |
+| `GET kick.com/emotes/<slug>` | None | A channel's emote sets (not under `/api`): `[{id, user_id, slug, user: {username, …}, emotes: [{id, channel_id, name, subscribers_only}]}, {name: "Global", id: "Global", emotes}, {name: "Emojis", id: "Emoji", emotes}]`; the channel set is absent for a channel with no emotes of its own. Recorded 2026-11-29 (`fixtures/website/`) |
 | `GET kick.com/current-viewers?ids[]=<livestream id>&…` | None | `[{livestream_id, viewers, show_view_count}]` by **livestream id** (not channel id); unknown or ended streams are left out; 1 to 10 ids, 422 `This field is required [ids].` with none and `This field may not have more than 10 items [ids].` above 10; `ids%5B%5D=` works too; recorded 2026-11-29 (`fixtures/website/`) |
 | `POST kick.com/api/v2/channels/<slug>/bans` | Session | Ban `{permanent: true, banned_username, reason: null}`, timeout `{permanent: false, banned_username, reason: null, duration: <minutes>}` |
 | `DELETE kick.com/api/v2/channels/<slug>/bans/<username>` | Session | Lift a ban or timeout |
 | `DELETE kick.com/api/v2/chatrooms/<chatroom id>/messages/<message id>` | Session | Delete a message (needs the **chatroom** id) |
 | `POST kick.com/api/v2/channels/<slug>/pinned-message` | Session | Pin `{message: <the whole message as the feed sent it>, duration: <minutes>}`: Kick hands the message back to every viewer as the banner |
 | `DELETE kick.com/api/v2/channels/<slug>/pinned-message` | Session | Unpin (there is only ever one) |
-| `POST kick.com/api/v2/messages/send/<chatroom id>` | Session | A reply: `{content, type: "reply", message_ref, metadata: {original_message: {id, content}, original_sender: {id, username}}, thread_parent_id}`. `message_ref` is any string (Kick's page sends the clock); the feed echoes it back |
+| `POST kick.com/api/v2/messages/send/<chatroom id>` | Session | A plain message `{content, type: "message", message_ref}` (verified, §8), or a reply: `{content, type: "reply", message_ref, metadata: {original_message: {id, content}, original_sender: {id, username}}, thread_parent_id}`. `message_ref` is any string (Kick's page sends the clock); the feed echoes it back |
 
 - **Session**: kick.com keeps the viewer's session in the `session_token`
   cookie and sends it as `Authorization: Bearer <it>`, with
@@ -490,7 +492,6 @@ kicksdk also builds the two channel follow rows (`website::follow_request`,
 
 | Method | Path | What |
 |---|---|---|
-| `GET` | `/api/v1/user` | Signed-in user profile |
 | `GET` | `/api/v1/channels/{channel}/followers` | Channel follower list |
 | `POST` | `/api/v1/channels/{channel}/mute-user` | Mute a user in channel |
 | `POST` | `/api/v1/message-react` | React to a chat message |
@@ -765,10 +766,34 @@ name only the message id: the text has to come from the chat log.
   minutes), BetterChat for minutes (20 hours), and Kick's pin call is sent
   minutes (§5.3). The history endpoint's absolute `finish_at` settles any one
   pin; kicksdk passes the number through without a unit.
-- **Sending a plain message**: only replies have been sent (§5.3); a plain
-  message is presumably the same call with `type: "message"` and no
-  `metadata`, unverified. `website::send_request` without `reply_to` sends
-  exactly that; a recording of one would settle it.
+- **Sending a plain message** is verified (2026-11-29, to the sender's own
+  channel, with only `Authorization: Bearer` and `x-app-platform: web`, no
+  cookie, Origin or Referer): `POST /api/v2/messages/send/<chatroom id>` with
+  `{content, type: "message", message_ref}` answers 200 `{data: {id,
+  chatroom_id, content, type, created_at, sender: {id, username, slug,
+  identity: {color, badges, badges_v2}}, metadata: {message_ref},
+  thread_parent_id: ""}, status: {code, error, message: "OK"}}`. Refusals
+  seen: 422 `{message: "The given data was invalid.", errors: {content:
+  ["This field is required [content]."]}}` (empty content) and 403 `{message:
+  "User is not authenticated."}` (bad or missing token). `parse_action` passes
+  Kick's `message` on as the error text. Chat-mode refusals (slow mode,
+  followers-only, banned) were not provoked; their body is expected to carry
+  the same `message`/`status.message`.
+
+### 8.1 The live stream's playlists (recorded 2026-11-29, `fixtures/hls/`)
+
+`playback_url` is an AWS IVS **master** playlist: `#EXT-X-MEDIA:TYPE=VIDEO`
+groups (`chunked` is the source quality, then `720p60`, `480p30`, ...) and one
+`#EXT-X-STREAM-INF` per rung with `BANDWIDTH`, `RESOLUTION`, `CODECS` (video
+then `mp4a.40.2`), `VIDEO` (the group id, stable where the signed URL is not)
+and `FRAME-RATE`. Every variant is muxed, so there is no separate audio. The
+master also carries `#EXT-X-SESSION-DATA` (node, session and the **viewer's IP
+and country**); kicksdk passes none of it on. Give a player one variant's own
+playlist, never the master: FFmpeg's HLS demuxer would download the segments of
+every variant. A variant playlist ends with `#EXT-X-PREFETCH:<url>` lines for
+segments still being encoded, which FFmpeg ignores; `hls::rewrite_prefetch`
+turns them into `#EXTINF` entries so playback starts at the live edge.
+`hls::parse_master` and `hls::rewrite_prefetch` are pure text transforms.
 
 ## 9. Where this lives in kicksdk
 

@@ -84,6 +84,14 @@ pub struct WebsiteChannel {
     pub subscriber_badges: Vec<SubscriberBadge>,
     /// Verified.
     pub verified: Option<bool>,
+    /// The owner's bio.
+    pub bio: Option<String>,
+    /// The live stream's preview image, when live.
+    pub thumbnail_url: Option<String>,
+    /// The live stream's category (its first), when live.
+    pub category: Option<String>,
+    /// When the live stream began, as Kick writes it (`2026-09-23 22:02:09`, UTC), when live.
+    pub started_at: Option<String>,
 }
 
 impl std::fmt::Debug for WebsiteChannel {
@@ -104,6 +112,10 @@ impl std::fmt::Debug for WebsiteChannel {
             playback_url,
             subscriber_badges,
             verified,
+            bio,
+            thumbnail_url,
+            category,
+            started_at,
         } = self;
         f.debug_struct("WebsiteChannel")
             .field("id", id)
@@ -120,6 +132,10 @@ impl std::fmt::Debug for WebsiteChannel {
             .field("playback_url", &playback_url.as_ref().map(|_| "[redacted]"))
             .field("subscriber_badges", subscriber_badges)
             .field("verified", verified)
+            .field("bio", bio)
+            .field("thumbnail_url", thumbnail_url)
+            .field("category", category)
+            .field("started_at", started_at)
             .finish()
     }
 }
@@ -159,6 +175,10 @@ pub fn parse_channel(status: u16, body: &str) -> Result<WebsiteChannel, Error> {
         playback_url: string(&v, "playback_url").filter(|u| !u.is_empty()),
         subscriber_badges,
         verified: boolean(&v, "verified").or_else(|| get(&v, "verified").map(Value::is_object)),
+        bio: get(&v, "user").and_then(|u| string(u, "bio")),
+        thumbnail_url: livestream.and_then(|l| get(l, "thumbnail")).and_then(|t| string(t, "url")),
+        category: livestream.and_then(|l| array(l, "categories").first().and_then(|c| string(c, "name"))),
+        started_at: livestream.and_then(|l| string(l, "start_time")),
     })
 }
 
@@ -386,8 +406,8 @@ pub struct ReplyTarget<'a> {
 /// sender can recognise its own message.
 ///
 /// With no `reply_to`, a plain message: the reply's call with
-/// `type: "message"` and no `metadata`. Only replies have been seen sent
-/// (KICK.md §8), so a plain message is unverified.
+/// `type: "message"` and no `metadata`. Recorded against a live chatroom
+/// (KICK.md §8): 200 with the message under `data`.
 pub fn send_request(
     endpoints: &Endpoints,
     session: &str,
@@ -418,12 +438,31 @@ pub fn send_request(
 
 /// Whether an acting call worked: Kick's answer to these carries nothing else
 /// worth reading, and the feed reports the effect.
+///
+/// A refusal's `excerpt` is Kick's own reason when the body has one: the
+/// top-level `message` (401/403/422, with the first complaint under `errors`)
+/// or `status.message`; otherwise the start of the body.
 pub fn parse_action(status: u16, body: &str) -> Result<(), Error> {
     if (200..300).contains(&status) {
-        Ok(())
-    } else {
-        Err(Error::Status { status, excerpt: body.chars().take(200).collect() })
+        return Ok(());
     }
+    Err(Error::Status { status, excerpt: refusal_reason(body).unwrap_or_else(|| body.chars().take(200).collect()) })
+}
+
+fn refusal_reason(body: &str) -> Option<String> {
+    let v: Value = serde_json::from_str(body).ok()?;
+    let text = |p: &str| v.pointer(p).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned);
+    let detail = v
+        .get("errors")
+        .and_then(Value::as_object)
+        .and_then(|e| e.values().next())
+        .and_then(|f| f.as_array().and_then(|a| a.first()).or(Some(f)))
+        .and_then(Value::as_str);
+    let reason = text("/status/message").or_else(|| text("/message"))?;
+    Some(match detail {
+        Some(d) => format!("{reason} {d}").chars().take(200).collect(),
+        None => reason.chars().take(200).collect(),
+    })
 }
 
 /// One channel the signed-in viewer follows.
@@ -465,6 +504,101 @@ pub fn followed_request(endpoints: &Endpoints, session: &str, cursor: Option<u64
         None => v2(endpoints, "/channels/followed"),
     };
     acting(Request::new(Method::Get, url), session)
+}
+
+/// The signed-in viewer's own account, as [`user_request`] returns it.
+///
+/// Only what a client needs to greet and identify the account. kick.com's
+/// answer also carries the email, birthdate, linked-account ids and more;
+/// none of that is passed on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct SessionUser {
+    /// The user id.
+    pub id: Option<UserId>,
+    /// The account's username (its display name; the channel slug is lower-case and may differ).
+    pub username: String,
+    /// The account's own channel slug; `None` for an account with no channel.
+    pub channel_slug: Option<String>,
+    /// The account's own channel id.
+    pub channel_id: Option<ChannelId>,
+    /// Profile picture URL, when the account has set one.
+    pub profile_picture: Option<String>,
+}
+
+/// The signed-in viewer's own account (`GET /api/v1/user`). 401/403: not signed in.
+pub fn user_request(endpoints: &Endpoints, session: &str) -> Result<Request, Error> {
+    acting(Request::new(Method::Get, format!("{}/api/v1/user", endpoints.website)), session)
+}
+
+/// Reads a [`user_request`] answer.
+pub fn parse_user(status: u16, body: &str) -> Result<SessionUser, Error> {
+    let v = http::json(status, body)?;
+    let channel = get(&v, "streamer_channel");
+    Ok(SessionUser {
+        id: uint(&v, "id").map(UserId),
+        username: string(&v, "username").ok_or_else(|| Error::shape("no `username`"))?,
+        channel_slug: channel.and_then(|c| string(c, "slug")),
+        channel_id: channel.and_then(|c| uint(c, "id")).map(ChannelId),
+        profile_picture: string(&v, "profilepic"),
+    })
+}
+
+/// One emote, as [`parse_emotes`] returns it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct Emote {
+    /// The emote id (Kick's image is `https://files.kick.com/emotes/<id>/fullsize`).
+    pub id: u64,
+    /// The text that draws it in a message (`[emote:<id>:<name>]`).
+    pub name: String,
+    /// The channel it belongs to; `None` for global and emoji emotes.
+    pub channel_id: Option<ChannelId>,
+    /// Whether only subscribers may use it.
+    pub subscribers_only: bool,
+}
+
+/// A group of emotes: a channel's own, or Kick's `Global` / `Emojis`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct EmoteSet {
+    /// `Global` and `Emoji` for Kick's own; a channel's id (as text) for a channel's.
+    pub id: String,
+    /// The set's name: `Global`, `Emojis`, or the channel owner's username.
+    pub name: Option<String>,
+    /// The emotes in it.
+    pub emotes: Vec<Emote>,
+}
+
+/// A channel's emote sets (`GET /emotes/<slug>`, no session): its own first,
+/// then Kick's global and emoji sets. Not under `/api`.
+pub fn emotes_request(endpoints: &Endpoints, slug: &str) -> Result<Request, Error> {
+    Ok(Request::new(Method::Get, format!("{}/emotes/{}", endpoints.website, segment("slug", slug)?)))
+}
+
+/// Reads an [`emotes_request`] answer.
+pub fn parse_emotes(status: u16, body: &str) -> Result<Vec<EmoteSet>, Error> {
+    let v = http::json(status, body)?;
+    let sets = v.as_array().ok_or_else(|| Error::shape("not an array of emote sets"))?;
+    Ok(sets
+        .iter()
+        .filter_map(|s| {
+            let id = string(s, "id").or_else(|| uint(s, "id").map(|n| n.to_string()))?;
+            let name = string(s, "name").or_else(|| get(s, "user").and_then(|u| string(u, "username")));
+            let emotes = array(s, "emotes")
+                .iter()
+                .filter_map(|e| {
+                    Some(Emote {
+                        id: uint(e, "id")?,
+                        name: string(e, "name")?,
+                        channel_id: uint(e, "channel_id").map(ChannelId),
+                        subscribers_only: boolean(e, "subscribers_only").unwrap_or(false),
+                    })
+                })
+                .collect();
+            Some(EmoteSet { id, name, emotes })
+        })
+        .collect())
 }
 
 /// Reads a [`followed_request`] answer.

@@ -1096,6 +1096,42 @@ pub fn parse_followed(status: Num, body: &str) -> Result<JsValue, JsValue> {
     result(website::parse_followed(http_status(&status)?, body))
 }
 
+/// The signed-in viewer's own account.
+#[wasm_bindgen(js_name = userRequest, unchecked_return_type = "HttpRequest")]
+pub fn user_request(session: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::user_request(&to_endpoints(endpoints)?, session))
+}
+
+/// Reads a user answer.
+#[wasm_bindgen(js_name = parseUser)]
+pub fn parse_user(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_user(http_status(&status)?, body))
+}
+
+/// The variants of an HLS master playlist (a live channel's `playback_url`), highest bandwidth first.
+#[wasm_bindgen(js_name = parseHlsMaster)]
+pub fn parse_hls_master(base: &str, playlist: &str) -> Result<JsValue, JsValue> {
+    result(Ok::<_, kicksdk::http::Error>(kicksdk::hls::parse_master(base, playlist)))
+}
+
+/// A live variant playlist with its `#EXT-X-PREFETCH` entries made into segments.
+#[wasm_bindgen(js_name = rewriteHlsPrefetch)]
+pub fn rewrite_hls_prefetch(base: &str, playlist: &str) -> String {
+    kicksdk::hls::rewrite_prefetch(base, playlist)
+}
+
+/// A channel's emote sets (no session).
+#[wasm_bindgen(js_name = emotesRequest, unchecked_return_type = "HttpRequest")]
+pub fn emotes_request(channel_slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::emotes_request(&to_endpoints(endpoints)?, channel_slug))
+}
+
+/// Reads an emote sets answer.
+#[wasm_bindgen(js_name = parseEmotes)]
+pub fn parse_emotes(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_emotes(http_status(&status)?, body))
+}
+
 /// Channel search by name; needs no session.
 #[wasm_bindgen(js_name = searchRequest, unchecked_return_type = "HttpRequest")]
 pub fn search_request(query: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {

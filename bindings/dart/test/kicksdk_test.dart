@@ -66,6 +66,21 @@ void main() {
     expect(r.url.toString(), 'https://kick.com/api/v2/channels/followed?cursor=2');
     expect(r.headers, contains(('authorization', 'Bearer sess')));
 
+    final u = Website.userRequest('sess');
+    expect(u.url.toString(), 'https://kick.com/api/v1/user');
+    expect(u.headers, contains(('authorization', 'Bearer sess')));
+
+    final ladder = Website.parseHlsMaster(
+      'https://e.invalid/a/m.m3u8?t=1',
+      '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900,RESOLUTION=1280x720,CODECS="avc1.4D401F,mp4a.40.2",VIDEO="720p60",FRAME-RATE=60.000\nv.m3u8\n',
+    );
+    expect(ladder.single, containsPair('id', '720p60'));
+    expect(ladder.single, containsPair('url', 'https://e.invalid/a/v.m3u8'));
+    expect(
+      Website.rewriteHlsPrefetch('https://e.invalid/a/m.m3u8', '#EXT-X-PREFETCH:s.ts\n'),
+      contains('https://e.invalid/a/s.ts'),
+    );
+    expect(Website.emotesRequest('abc').url.toString(), 'https://kick.com/emotes/abc');
     expect(() => Website.sessionRequest('sess', 'GET', '/api/../x'), throwsA(isA<KickException>()));
     expect(Website.searchRequest('a b').url.toString(), 'https://kick.com/api/search?searched_word=a%20b');
     expect(Website.chatroomSettingsRequest('abc').url.toString(), 'https://kick.com/api/v2/channels/abc/chatroom');

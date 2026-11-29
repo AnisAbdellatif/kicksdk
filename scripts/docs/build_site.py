@@ -180,6 +180,8 @@ cursor pages. Review the <a href="changelog.html">0.3.0 changelog</a> before upg
 channel's slow mode, followers-, subscribers- and emotes-only and minimum account age (no login).</li>
 <li><strong>Current viewers:</strong> <code>current_viewers_request</code> / <code>parse_current_viewers</code> read the
 viewers of up to 10 live streams by livestream id in one call (<code>kick.com/current-viewers</code>, no login).</li>
+<li><strong>User:</strong> <code>user_request</code> / <code>parse_user</code> read the signed-in viewer's own
+username, id and channel with their <code>session_token</code> (<code>fetchSessionUser</code> in Dart). <code>emotes_request</code> / <code>parse_emotes</code> read a channel's emote sets (<code>fetchEmotes</code>).</li>
 <li><strong>Followed channels:</strong> <code>followed_request</code> / <code>parse_followed</code> page through the
 viewer's follows with their <code>session_token</code>; <code>fetchAllFollowed</code> (JS, Dart) and
 <code>fetch_all_followed</code> (Python) fetch them all.</li>

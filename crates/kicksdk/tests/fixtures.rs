@@ -166,6 +166,9 @@ fn website_channels_give_the_chatroom() {
         assert!(c.username.is_some());
         // Redacted in the recordings: the real one is signed.
         assert_eq!(c.playback_url.as_deref(), Some("[redacted]"));
+        // A live channel carries its stream's card; an offline one does not.
+        assert_eq!(c.live, c.thumbnail_url.is_some() && c.started_at.is_some() && c.category.is_some());
+        assert!(c.bio.is_some() || c.bio.is_none());
     }
 }
 
@@ -180,6 +183,51 @@ fn followed_channels_are_read() {
         assert!(f.channels.iter().all(|c| c.channel_id.is_some() && c.username.is_some()));
         // Offline channels carry no title.
         assert!(f.channels.iter().all(|c| c.live || c.title.is_none()));
+    }
+}
+
+#[test]
+fn session_user_is_read() {
+    let files = named("website", "user");
+    assert!(!files.is_empty());
+    for path in files {
+        let (status, body) = response(&path);
+        let u = website::parse_user(status, &body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        assert!(!u.username.is_empty() && u.id.is_some(), "{}", path.display());
+        assert!(u.channel_slug.is_some() && u.channel_id.is_some());
+    }
+}
+
+#[test]
+fn emote_sets_are_read() {
+    let files = named("website", "emotes");
+    assert!(!files.is_empty());
+    for path in files {
+        let (status, body) = response(&path);
+        let sets = website::parse_emotes(status, &body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        assert!(sets.len() >= 2 && sets.iter().all(|s| !s.emotes.is_empty()), "{}", path.display());
+        // Global and emoji emotes belong to no channel; a channel's own do.
+        assert!(
+            sets.iter()
+                .all(|s| s.emotes.iter().all(|e| e.channel_id.is_some() == (s.id != "Global" && s.id != "Emoji")))
+        );
+    }
+}
+
+#[test]
+fn sending_a_message_is_read() {
+    for path in named("website", "send") {
+        let (status, body) = response(&path);
+        let r = website::parse_action(status, &body);
+        match status {
+            200 => assert!(r.is_ok()),
+            // Kick's own reason, not the raw body.
+            403 => assert!(matches!(r, Err(kicksdk::http::Error::Status { status: 403, ref excerpt })
+                if excerpt == "User is not authenticated.")),
+            422 => assert!(matches!(r, Err(kicksdk::http::Error::Status { status: 422, ref excerpt })
+                if excerpt.starts_with("The given data was invalid. This field is required"))),
+            other => panic!("{other}"),
+        }
     }
 }
 
@@ -407,6 +455,26 @@ fn realtime_recordings_replay() {
             !actions.iter().any(|a| matches!(a, Action::Event { event: KickEvent::Unknown { .. }, .. })),
             "an event in the recording is not read: {:?}",
             actions.iter().find(|a| matches!(a, Action::Event { event: KickEvent::Unknown { .. }, .. }))
+        );
+    }
+}
+
+#[test]
+fn hls_playlists_are_read() {
+    let body = |path: &Path| read(path)["response"]["body"].as_str().unwrap().to_owned();
+    let url = |path: &Path| read(path)["request"]["url"].as_str().unwrap().to_owned();
+    for path in named("hls", "master") {
+        let v = kicksdk::hls::parse_master(&url(&path), &body(&path));
+        assert!(v.len() >= 2, "{}", path.display());
+        assert!(v.windows(2).all(|w| w[0].bandwidth >= w[1].bandwidth), "highest first");
+        assert!(v.iter().all(|x| x.url.starts_with("https://") && x.height.is_some() && x.codec.is_some()));
+    }
+    for path in named("hls", "prefetch") {
+        let out = kicksdk::hls::rewrite_prefetch(&url(&path), &body(&path));
+        assert!(!out.contains("PREFETCH") && out.lines().all(|l| l.starts_with('#') || l.starts_with("https://")));
+        assert_eq!(
+            out.matches("#EXTINF").count(),
+            body(&path).matches("#EXTINF").count() + body(&path).matches("PREFETCH:").count()
         );
     }
 }

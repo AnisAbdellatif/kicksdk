@@ -154,5 +154,10 @@ test('website followedRequest and sessionRequest', () => {
   assert.equal(r.url, 'https://kick.com/api/v2/channels/followed?cursor=2');
   assert.deepEqual(r.headers.find(([k]) => k.toLowerCase() === 'authorization'), ['authorization', 'Bearer sess']);
 
+  const u = sdk.userRequest('sess');
+  assert.equal(u.url, 'https://kick.com/api/v1/user');
+  assert.deepEqual(u.headers.find(([k]) => k.toLowerCase() === 'authorization'), ['authorization', 'Bearer sess']);
+
+  assert.equal(sdk.emotesRequest('abc').url, 'https://kick.com/emotes/abc');
   assert.throws(() => sdk.sessionRequest('sess', 'GET', '/api/../x'));
 });

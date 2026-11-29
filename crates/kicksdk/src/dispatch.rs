@@ -617,6 +617,18 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_followed(s, b))
         }
+        "website.user_request" => ok(website::user_request(&a.endpoints()?, a.str("session")?)),
+        "website.parse_user" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_user(s, b))
+        }
+        "website.emotes_request" => ok(website::emotes_request(&a.endpoints()?, a.str("channel_slug")?)),
+        "website.parse_emotes" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_emotes(s, b))
+        }
+        "hls.parse_master" => ok(Ok(crate::hls::parse_master(a.str("base")?, a.str("playlist")?))),
+        "hls.rewrite_prefetch" => ok(Ok(crate::hls::rewrite_prefetch(a.str("base")?, a.str("playlist")?))),
         "website.search_request" => ok(website::search_request(&a.endpoints()?, a.str("query")?)),
         "website.parse_search" => {
             let (s, b) = a.status_body()?;
@@ -937,6 +949,12 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_action",
     "website.followed_request",
     "website.parse_followed",
+    "website.user_request",
+    "website.parse_user",
+    "hls.parse_master",
+    "hls.rewrite_prefetch",
+    "website.emotes_request",
+    "website.parse_emotes",
     "website.search_request",
     "website.parse_search",
     "website.chatroom_settings_request",

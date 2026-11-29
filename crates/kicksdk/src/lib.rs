@@ -41,6 +41,7 @@ pub mod content;
 #[cfg(feature = "dispatch")]
 pub mod dispatch;
 pub mod events;
+pub mod hls;
 pub mod http;
 pub mod ids;
 mod lenient;

@@ -195,6 +195,36 @@ defmodule Kicksdk.Website do
     Kicksdk.call_request("website.followed_request", args, endpoints)
   end
 
+  @doc "The signed-in viewer's own account (`GET /api/v1/user`)."
+  @spec user_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def user_request(session, endpoints \\ nil),
+    do: Kicksdk.call_request("website.user_request", %{session: session}, endpoints)
+
+  @doc "Reads a user answer."
+  @spec parse_user(integer(), binary()) :: Kicksdk.result(map())
+  def parse_user(status, body),
+    do: Kicksdk.call("website.parse_user", %{status: status, body: body})
+
+  @doc "The variants of a live channel's HLS master playlist (its `playback_url`), highest bandwidth first."
+  @spec parse_hls_master(String.t(), binary()) :: Kicksdk.result([map()])
+  def parse_hls_master(base, playlist),
+    do: Kicksdk.call("hls.parse_master", %{base: base, playlist: playlist})
+
+  @doc "A live variant playlist with `#EXT-X-PREFETCH` entries turned into segments."
+  @spec rewrite_hls_prefetch(String.t(), binary()) :: Kicksdk.result(String.t())
+  def rewrite_hls_prefetch(base, playlist),
+    do: Kicksdk.call("hls.rewrite_prefetch", %{base: base, playlist: playlist})
+
+  @doc "A channel's emote sets (`GET /emotes/<slug>`, no session)."
+  @spec emotes_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def emotes_request(channel_slug, endpoints \\ nil),
+    do: Kicksdk.call_request("website.emotes_request", %{channel_slug: channel_slug}, endpoints)
+
+  @doc "Reads an emote sets answer."
+  @spec parse_emotes(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_emotes(status, body),
+    do: Kicksdk.call("website.parse_emotes", %{status: status, body: body})
+
   @doc "Reads a followed channels answer."
   @spec parse_followed(integer(), binary()) :: Kicksdk.result(map())
   def parse_followed(status, body),

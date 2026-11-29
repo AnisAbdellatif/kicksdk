@@ -481,3 +481,101 @@ Future<List<Json>> fetchAllFollowed(
     if (own) client.close(force: true);
   }
 }
+
+/// Fetches the signed-in viewer's own account (`{id, username, channel_slug, channel_id, profile_picture}`).
+///
+/// Throws [KickException] with status 401/403 when the session is not signed in.
+Future<Json> fetchSessionUser(
+  String session, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(client, Website.userRequest(session, endpoints: endpoints), timeout);
+    return Website.parseUser(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
+/// Fetches a channel's emote sets (no session): `[{id, name, emotes: [{id, name, channel_id, subscribers_only}]}]`.
+Future<List<Json>> fetchEmotes(
+  String channelSlug, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(client, Website.emotesRequest(channelSlug, endpoints: endpoints), timeout);
+    return Website.parseEmotes(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
+/// Fetches a channel by slug (`Website.parseChannel`'s map: chatroom id, live card, bio, ...). No session.
+Future<Json> fetchChannel(
+  String slug, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(client, Website.channelRequest(slug, endpoints: endpoints), timeout);
+    return Website.parseChannel(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
+/// Sends a plain chat message as the viewer with `session`.
+///
+/// Throws [KickException]; a refusal carries Kick's own reason (slow mode, banned, ...).
+Future<void> sendChatMessage(
+  String session,
+  int chatroomId,
+  String content, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final ref = DateTime.now().millisecondsSinceEpoch.toString();
+    final request = Website.sendRequest(session, chatroomId, content, ref, endpoints: endpoints);
+    final (status, body) = await _send(client, request, timeout);
+    Website.parseAction(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
+/// Fetches a live channel's HLS ladder: `[{url, id, bandwidth, height, fps, codec}]`, highest bandwidth first.
+///
+/// Throws [KickException] when the channel is offline (it has no `playback_url`). The URLs are signed: a
+/// credential for the stream, so never log or store them.
+Future<List<Json>> fetchLiveVariants(
+  String slug, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final channel = await fetchChannel(slug, http: client, endpoints: endpoints, timeout: timeout);
+    final master = channel['playback_url'];
+    if (channel['live'] != true || master is! String) {
+      throw KickException('invalid', null, '$slug is offline');
+    }
+    final request = KickRequest('GET', Uri.parse(master), const [], null);
+    final (status, body) = await _send(client, request, timeout);
+    if (status != 200) throw KickException('status', status, 'Kick answered $status');
+    return Website.parseHlsMaster(master, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "elapsed_ms": 0,
+  "kind": "http",
+  "recorded_at": "2026-11-29T00:00:00.000Z",
+  "request": {
+    "json": null,
+    "method": "GET",
+    "params": {},
+    "url": "https://kick.com/seg-1/v1/user"
+  },
+  "response": {
+    "body": "{\"id\":900000001,\"email\":\"str-1\",\"username\":\"user0001\",\"google_id\":\"str-2\",\"agreed_to_terms\":true,\"email_verified_at\":\"str-3\",\"created_at\":\"str-4\",\"bio\":null,\"country\":\"str-5\",\"state\":null,\"city\":null,\"enable_live_notifications\":true,\"instagram\":null,\"twitter\":null,\"youtube\":null,\"discord\":null,\"tiktok\":null,\"facebook\":null,\"enable_onscreen_live_notifications\":true,\"apple_id\":null,\"birthdate\":\"str-6\",\"phone\":null,\"email_updated_at\":null,\"newsletter_subscribed\":false,\"enable_sms_promo\":false,\"enable_sms_security\":false,\"gender\":\"str-7\",\"club\":null,\"profilepic\":null,\"filtered_categories\":[],\"is_2fa_setup\":true,\"redirect\":null,\"tos_accepted_version\":\"str-8\",\"channel_can_be_updated\":true,\"is_live\":false,\"is_over_18\":true,\"is_affiliate\":false,\"intercom_hash\":null,\"age_verification_status\":\"str-9\",\"roles\":[],\"streamer_channel\":{\"id\":900000002,\"user_id\":900000003,\"slug\":\"user0001\",\"is_banned\":false,\"playback_url\":null,\"name_updated_at\":null,\"vod_enabled\":true,\"subscription_enabled\":false,\"is_affiliate\":false,\"can_host\":true}}",
+    "headers": [],
+    "status": 200
+  }
+}

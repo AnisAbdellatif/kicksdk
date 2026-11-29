@@ -100,6 +100,12 @@ defmodule KicksdkTest do
     assert req["url"] == "https://kick.com/api/v2/channels/followed?cursor=2"
     assert {"authorization", "Bearer sess"} in req["headers"]
 
+    assert {:ok, user} = Website.user_request("sess")
+    assert user["url"] == "https://kick.com/api/v1/user"
+    assert {"authorization", "Bearer sess"} in user["headers"]
+    assert {:ok, emotes} = Website.emotes_request("abc")
+    assert emotes["url"] == "https://kick.com/emotes/abc"
+
     assert {:error, {:invalid, _}} = Website.session_request("sess", "GET", "/api/../x")
 
     assert {:ok, %{"url" => "https://kick.com/api/search?searched_word=a%20b"}} =

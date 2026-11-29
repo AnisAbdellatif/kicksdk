@@ -59,6 +59,11 @@ def test_website_session_endpoints() -> None:
     assert r.url == "https://kick.com/api/v2/channels/followed?cursor=2"
     assert ("authorization", "Bearer sess") in r.headers
 
+    u = website.user_request("sess")
+    assert u.url == "https://kick.com/api/v1/user"
+    assert ("authorization", "Bearer sess") in u.headers
+    assert website.emotes_request("abc").url == "https://kick.com/emotes/abc"
+
     with pytest.raises(KickError):
         website.session_request("sess", "GET", "/api/../x")
     assert website.search_request("a b").url == "https://kick.com/api/search?searched_word=a%20b"

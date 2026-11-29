@@ -123,6 +123,32 @@ def parse_followed(status: int, body: str) -> dict:
     return _call("website.parse_followed", status=status, body=body)
 
 
+def user_request(session: str, endpoints: E = None) -> Request:
+    return _request("website.user_request", session=session, endpoints=endpoints)
+
+
+def parse_user(status: int, body: str) -> dict:
+    return _call("website.parse_user", status=status, body=body)
+
+
+def parse_hls_master(base: str, playlist: str) -> list[dict]:
+    """The variants of a live channel's HLS master playlist (its ``playback_url``), highest bandwidth first."""
+    return _call("hls.parse_master", base=base, playlist=playlist)
+
+
+def rewrite_hls_prefetch(base: str, playlist: str) -> str:
+    """A live variant playlist with ``#EXT-X-PREFETCH`` entries turned into segments."""
+    return _call("hls.rewrite_prefetch", base=base, playlist=playlist)
+
+
+def emotes_request(channel_slug: str, endpoints: E = None) -> Request:
+    return _request("website.emotes_request", channel_slug=channel_slug, endpoints=endpoints)
+
+
+def parse_emotes(status: int, body: str) -> list[dict]:
+    return _call("website.parse_emotes", status=status, body=body)
+
+
 def search_request(query: str, endpoints: E = None) -> Request:
     return _request("website.search_request", query=query, endpoints=endpoints)
 
