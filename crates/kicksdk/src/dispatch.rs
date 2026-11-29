@@ -630,6 +630,24 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_emotes(s, b))
         }
+        "website.sidebar_request" => {
+            ok(website::sidebar_request(&a.endpoints()?, a.str("session")?, a.opt_str("lang_code")?.unwrap_or("en")))
+        }
+        "website.parse_sidebar" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_sidebar(s, b))
+        }
+        "website.similar_request" => ok(website::similar_request(
+            &a.endpoints()?,
+            a.str("session")?,
+            a.opt_str("lang_code")?.unwrap_or("en"),
+            &a.ids("channel_ids")?.into_iter().map(ChannelId).collect::<Vec<_>>(),
+            a.opt_u64("limit")?.unwrap_or(5) as u32,
+        )),
+        "website.parse_similar" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_similar(s, b))
+        }
         "hls.parse_master" => ok(Ok(crate::hls::parse_master(a.str("base")?, a.str("playlist")?))),
         "hls.rewrite_prefetch" => ok(Ok(crate::hls::rewrite_prefetch(a.str("base")?, a.str("playlist")?))),
         "website.search_request" => ok(website::search_request(&a.endpoints()?, a.str("query")?)),
@@ -957,6 +975,10 @@ pub const FUNCTIONS: &[&str] = &[
     "hls.parse_master",
     "hls.rewrite_prefetch",
     "website.thumbnail_url",
+    "website.sidebar_request",
+    "website.parse_sidebar",
+    "website.similar_request",
+    "website.parse_similar",
     "website.emotes_request",
     "website.parse_emotes",
     "website.search_request",
@@ -1193,6 +1215,15 @@ mod tests {
         let body = r#"{"id":1,"slow_mode":{"enabled":true,"message_interval":3}}"#;
         let r = call("website.parse_chatroom_settings", &json!({"status": 200, "body": body})).unwrap();
         assert_eq!((r["chatroom_id"].as_u64(), r["slow_mode"].as_u64()), (Some(1), Some(3)));
+        let r = call("website.similar_request", &json!({"session": "s", "channel_ids": [7, 9], "limit": 3})).unwrap();
+        assert_eq!(
+            r["url"],
+            "https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=7,9&limit=3"
+        );
+        let r = call("website.sidebar_request", &json!({"session": "s", "lang_code": "fr"})).unwrap();
+        assert_eq!(r["url"], "https://web.kick.com/api/v1/recommendations/livestreams/sidebar?lang_code=fr");
+        assert!(call("website.sidebar_request", &json!({"session": "s", "lang_code": "a&b"})).is_err());
+        assert!(call("website.similar_request", &json!({"session": "s", "channel_ids": []})).is_err());
         let r = call("website.current_viewers_request", &json!({"livestream_ids": [1, 2]})).unwrap();
         assert_eq!(r["url"], "https://kick.com/current-viewers?ids%5B%5D=1&ids%5B%5D=2");
         assert_eq!(

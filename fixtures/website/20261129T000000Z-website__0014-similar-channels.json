@@ -1,0 +1,13 @@
+{
+  "elapsed_ms": 0,
+  "kind": "http",
+  "recorded_at": "2026-11-29T00:00:00.000Z",
+  "request": {
+    "method": "GET",
+    "url": "https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=900000001&limit=5"
+  },
+  "response": {
+    "body": "{\"data\":{\"channels\":[{\"id\":900000008,\"livestream\":{\"category\":{\"id\":900000006,\"name\":\"str-7\",\"slug\":\"user0006\"},\"is_mature\":false,\"show_view_count\":false,\"thumbnail\":{\"src\":\"https://example.invalid/asset/14\",\"srcset\":\"https://example.invalid/asset/15\"},\"title\":\"str-9\",\"viewer_count\":70},\"profile_pic\":\"https://example.invalid/asset/13\",\"slug\":\"user0008\",\"username\":\"user0008\"},{\"id\":900000016,\"livestream\":{\"category\":{\"id\":900000006,\"name\":\"str-7\",\"slug\":\"user0006\"},\"is_mature\":false,\"show_view_count\":true,\"thumbnail\":{\"src\":\"https://example.invalid/asset/32\",\"srcset\":\"https://example.invalid/asset/33\"},\"title\":\"str-22\",\"viewer_count\":1},\"profile_pic\":\"https://example.invalid/asset/31\",\"slug\":\"user0016\",\"username\":\"user0016\"},{\"id\":900000021,\"livestream\":{\"category\":{\"id\":900000006,\"name\":\"str-7\",\"slug\":\"user0006\"},\"is_mature\":false,\"show_view_count\":true,\"thumbnail\":{\"src\":\"https://example.invalid/asset/43\",\"srcset\":\"https://example.invalid/asset/44\"},\"title\":\"str-28\",\"viewer_count\":3},\"profile_pic\":\"https://example.invalid/asset/45\",\"slug\":\"user0022\",\"username\":\"user0023\"},{\"id\":900000022,\"livestream\":{\"category\":{\"id\":900000006,\"name\":\"str-7\",\"slug\":\"user0006\"},\"is_mature\":false,\"show_view_count\":true,\"thumbnail\":{\"src\":\"https://example.invalid/asset/46\",\"srcset\":\"https://example.invalid/asset/47\"},\"title\":\"str-29\",\"viewer_count\":4},\"profile_pic\":\"https://example.invalid/asset/48\",\"slug\":\"user0024\",\"username\":\"user0024\"},{\"id\":900000023,\"livestream\":{\"category\":{\"id\":900000006,\"name\":\"str-7\",\"slug\":\"user0006\"},\"is_mature\":false,\"show_view_count\":false,\"thumbnail\":{\"src\":\"https://example.invalid/asset/49\",\"srcset\":\"https://example.invalid/asset/50\"},\"title\":\"str-30\",\"viewer_count\":2},\"profile_pic\":\"https://example.invalid/asset/51\",\"slug\":\"user0025\",\"username\":\"user0025\"}]},\"message\":\"str-27\"}",
+    "status": 200
+  }
+}

@@ -154,6 +154,31 @@ def parse_emotes(status: int, body: str) -> list[dict]:
     return _call("website.parse_emotes", status=status, body=body)
 
 
+def sidebar_request(session: str, lang_code: str = "en", endpoints: E = None) -> Request:
+    return _request("website.sidebar_request", session=session, lang_code=lang_code, endpoints=endpoints)
+
+
+def parse_sidebar(status: int, body: str) -> list[dict]:
+    return _call("website.parse_sidebar", status=status, body=body)
+
+
+def similar_request(
+    session: str, channel_ids: list[int], lang_code: str = "en", limit: int = 5, endpoints: E = None
+) -> Request:
+    return _request(
+        "website.similar_request",
+        session=session,
+        channel_ids=channel_ids,
+        lang_code=lang_code,
+        limit=limit,
+        endpoints=endpoints,
+    )
+
+
+def parse_similar(status: int, body: str) -> list[dict]:
+    return _call("website.parse_similar", status=status, body=body)
+
+
 def search_request(query: str, endpoints: E = None) -> Request:
     return _request("website.search_request", query=query, endpoints=endpoints)
 

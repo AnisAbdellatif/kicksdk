@@ -376,18 +376,16 @@ abstract final class OAuth {
     String state,
     String verifier, {
     Map<String, String>? endpoints,
-  }) =>
-      native.call(
-            'oauth.authorize_url',
-            _with(endpoints, {
-              'client_id': clientId,
-              'redirect_uri': redirectUri,
-              'scopes': scopes,
-              'state': state,
-              'verifier': verifier,
-            }),
-          )
-          as String;
+  }) => native.call(
+    'oauth.authorize_url',
+    _with(endpoints, {
+      'client_id': clientId,
+      'redirect_uri': redirectUri,
+      'scopes': scopes,
+      'state': state,
+      'verifier': verifier,
+    }),
+  ) as String;
 
   /// A user token for the `code` on the redirect, with the PKCE verifier
   /// and the same [redirectUri].
@@ -800,6 +798,29 @@ abstract final class Website {
       _req('website.emotes_request', {'channel_slug': channelSlug}, endpoints);
   static List<Json> parseEmotes(int status, String body) =>
       _parse<List>('website.parse_emotes', status, body).cast<Json>();
+
+  /// The live channels kick.com's sidebar recommends (needs a session): `[{channel_id, slug, username,
+  /// profile_picture, live, viewers, title, category, thumbnail}]`.
+  static KickRequest sidebarRequest(String session, {String langCode = 'en', Map<String, String>? endpoints}) =>
+      _req('website.sidebar_request', {'session': session, 'lang_code': langCode}, endpoints);
+  static List<Json> parseSidebar(int status, String body) =>
+      _parse<List>('website.parse_sidebar', status, body).cast<Json>();
+
+  /// Channels similar to [channelIds] (needs a session); same fields as [parseSidebar], offline ones have `live: false`.
+  static KickRequest similarRequest(
+    String session,
+    List<int> channelIds, {
+    String langCode = 'en',
+    int limit = 5,
+    Map<String, String>? endpoints,
+  }) => _req('website.similar_request', {
+    'session': session,
+    'lang_code': langCode,
+    'channel_ids': channelIds,
+    'limit': limit,
+  }, endpoints);
+  static List<Json> parseSimilar(int status, String body) =>
+      _parse<List>('website.parse_similar', status, body).cast<Json>();
   static KickRequest searchRequest(String query, {Map<String, String>? endpoints}) =>
       _req('website.search_request', {'query': query}, endpoints);
   static List<Json> parseSearch(int status, String body) =>
@@ -854,21 +875,19 @@ abstract final class Webhooks {
     DateTime? now,
     Duration? tolerance,
     bool skipFreshness = false,
-  }) =>
-      native.call('webhooks.verify', {
-            'public_key_pem': publicKeyPem,
-            'headers': [
-              for (final (k, v) in headers) [k, v],
-            ],
-            ..._body(body),
-            if (skipFreshness)
-              'skip_freshness': true
-            else ...{
-              'now': (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000,
-              'tolerance_secs': ?tolerance?.inSeconds,
-            },
-          })
-          as Json;
+  }) => native.call('webhooks.verify', {
+    'public_key_pem': publicKeyPem,
+    'headers': [
+      for (final (k, v) in headers) [k, v],
+    ],
+    ..._body(body),
+    if (skipFreshness)
+      'skip_freshness': true
+    else ...{
+      'now': (now ?? DateTime.now()).millisecondsSinceEpoch ~/ 1000,
+      'tolerance_secs': ?tolerance?.inSeconds,
+    },
+  }) as Json;
 
   /// Reads a delivery's body as the type its `kick-event-type` header
   /// names, without verifying it. `body` as for [verify].

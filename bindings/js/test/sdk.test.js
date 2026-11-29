@@ -149,6 +149,27 @@ test('parseContent takes combine as a boolean, never coerced', () => {
   assert.ok(Array.isArray(sdk.parseContent('a', false)));
 });
 
+test('website recommendations', () => {
+  const dir = path.join(FIXTURES, 'website');
+  const answer = (part) =>
+    JSON.parse(readFileSync(path.join(dir, readdirSync(dir).find((f) => f.includes(part))), 'utf8')).response;
+  const s = answer('recommended-sidebar');
+  const live = sdk.parseSidebar(s.status, s.body);
+  assert.ok(live.length > 1 && live[0].live === true);
+  const m = answer('similar-channels');
+  assert.ok(sdk.parseSimilar(m.status, m.body).some((c) => c.viewers === null && c.live));
+  assert.equal(
+    sdk.similarRequest('s', 'en', [7, 9], 3).url,
+    'https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=7,9&limit=3',
+  );
+  assert.equal(
+    sdk.sidebarRequest('s', 'en').url,
+    'https://web.kick.com/api/v1/recommendations/livestreams/sidebar?lang_code=en',
+  );
+  const u = answer('recommendations-unauthorized');
+  assert.throws(() => sdk.parseSidebar(u.status, u.body), (e) => e.status === 403);
+});
+
 test('website followedRequest and sessionRequest', () => {
   const r = sdk.followedRequest('sess', 2);
   assert.equal(r.url, 'https://kick.com/api/v2/channels/followed?cursor=2');

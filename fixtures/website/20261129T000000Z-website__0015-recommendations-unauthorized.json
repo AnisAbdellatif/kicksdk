@@ -1,0 +1,13 @@
+{
+  "elapsed_ms": 0,
+  "kind": "http",
+  "recorded_at": "2026-11-29T00:00:00.000Z",
+  "request": {
+    "method": "GET",
+    "url": "https://web.kick.com/api/v1/recommendations/livestreams/sidebar?lang_code=en"
+  },
+  "response": {
+    "body": "{\"data\":{\"type\":\"Forbidden\"}}",
+    "status": 403
+  }
+}

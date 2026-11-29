@@ -1138,6 +1138,37 @@ pub fn parse_emotes(status: Num, body: &str) -> Result<JsValue, JsValue> {
     result(website::parse_emotes(http_status(&status)?, body))
 }
 
+/// The live channels kick.com's sidebar recommends; needs a session.
+#[wasm_bindgen(js_name = sidebarRequest, unchecked_return_type = "HttpRequest")]
+pub fn sidebar_request(session: &str, lang_code: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::sidebar_request(&to_endpoints(endpoints)?, session, lang_code))
+}
+
+/// Reads a sidebar recommendations answer.
+#[wasm_bindgen(js_name = parseSidebar)]
+pub fn parse_sidebar(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_sidebar(http_status(&status)?, body))
+}
+
+/// Channels similar to the given ones; needs a session.
+#[wasm_bindgen(js_name = similarRequest, unchecked_return_type = "HttpRequest")]
+pub fn similar_request(
+    session: &str,
+    lang_code: &str,
+    channel_ids: IdList,
+    limit: u32,
+    endpoints: Option<EndpointsArg>,
+) -> Result<JsValue, JsValue> {
+    let ids: Vec<ChannelId> = id_list("channelIds", &channel_ids)?.into_iter().map(ChannelId).collect();
+    result(website::similar_request(&to_endpoints(endpoints)?, session, lang_code, &ids, limit))
+}
+
+/// Reads a similar channels answer.
+#[wasm_bindgen(js_name = parseSimilar)]
+pub fn parse_similar(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_similar(http_status(&status)?, body))
+}
+
 /// Channel search by name; needs no session.
 #[wasm_bindgen(js_name = searchRequest, unchecked_return_type = "HttpRequest")]
 pub fn search_request(query: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {

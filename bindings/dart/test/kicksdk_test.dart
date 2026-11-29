@@ -7,9 +7,13 @@ import 'package:test/test.dart';
 
 final fixtures = Directory.current.uri.resolve('../../fixtures/');
 
-List<File> files(String dir, [String part = '']) => Directory.fromUri(
-  fixtures.resolve('$dir/'),
-).listSync().whereType<File>().where((f) => f.path.contains(part)).toList()..sort((a, b) => a.path.compareTo(b.path));
+List<File> files(String dir, [String part = '']) =>
+    Directory.fromUri(fixtures.resolve('$dir/'))
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.contains(part))
+        .toList()
+      ..sort((a, b) => a.path.compareTo(b.path));
 
 (int, String) response(File f) {
   final r = (jsonDecode(f.readAsStringSync()) as Map)['response'] as Map;
@@ -93,6 +97,26 @@ void main() {
     expect(f.url.toString(), 'https://kick.com/api/v2/channels/somechannel/follow');
     expect(Website.unfollowRequest('sess', 'somechannel').method, 'DELETE');
     expect(() => Website.followRequest('sess', '..'), throwsA(isA<KickException>()));
+  });
+
+  test('website recommendations parse', () {
+    final (ss, sb) = response(files('website', 'recommended-sidebar').single);
+    final live = Website.parseSidebar(ss, sb);
+    expect(live.length, greaterThan(1));
+    expect(live.first, containsPair('live', true));
+    final (ms, mb) = response(files('website', 'similar-channels').single);
+    final similar = Website.parseSimilar(ms, mb);
+    expect(similar.any((c) => c['viewers'] == null && c['live'] == true), isTrue);
+    expect(
+      Website.similarRequest('s', [7, 9], limit: 3).url.toString(),
+      'https://web.kick.com/api/v1/recommendations/channels/similar?lang_code=en&channel_ids=7,9&limit=3',
+    );
+    expect(
+      Website.sidebarRequest('s').url.toString(),
+      'https://web.kick.com/api/v1/recommendations/livestreams/sidebar?lang_code=en',
+    );
+    final (us, ub) = response(files('website', 'recommendations-unauthorized').single);
+    expect(() => Website.parseSidebar(us, ub), throwsA(isA<KickException>()));
   });
 
   test('website search parses', () {
