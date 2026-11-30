@@ -286,6 +286,41 @@ defmodule Kicksdk.Website do
   def parse_similar(status, body),
     do: Kicksdk.call("website.parse_similar", %{status: status, body: body})
 
+  @doc "The viewer's Daily Reward and event challenges (needs a session)."
+  @spec challenges_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def challenges_request(session, endpoints \\ nil),
+    do: Kicksdk.call_request("website.challenges_request", %{session: session}, endpoints)
+
+  @doc "Reads a challenges answer."
+  @spec parse_challenges(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_challenges(status, body),
+    do: Kicksdk.call("website.parse_challenges", %{status: status, body: body})
+
+  @doc "Claims one Daily Reward or event challenge (needs a session)."
+  @spec claim_challenge_request(String.t(), String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def claim_challenge_request(session, challenge_id, endpoints \\ nil),
+    do:
+      Kicksdk.call_request(
+        "website.claim_challenge_request",
+        %{session: session, challenge_id: challenge_id},
+        endpoints
+      )
+
+  @doc "Reads a claim answer."
+  @spec parse_challenge_claim(integer(), binary()) :: Kicksdk.result(map())
+  def parse_challenge_claim(status, body),
+    do: Kicksdk.call("website.parse_challenge_claim", %{status: status, body: body})
+
+  @doc "The viewer's gamification level and XP progress (needs a session)."
+  @spec user_level_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def user_level_request(session, endpoints \\ nil),
+    do: Kicksdk.call_request("website.user_level_request", %{session: session}, endpoints)
+
+  @doc "Reads a user level answer."
+  @spec parse_user_level(integer(), binary()) :: Kicksdk.result(map())
+  def parse_user_level(status, body),
+    do: Kicksdk.call("website.parse_user_level", %{status: status, body: body})
+
   @doc "Reads a followed channels answer."
   @spec parse_followed(integer(), binary()) :: Kicksdk.result(map())
   def parse_followed(status, body),

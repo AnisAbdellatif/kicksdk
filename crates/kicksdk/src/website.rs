@@ -1183,7 +1183,7 @@ pub fn parse_challenges(status: u16, body: &str) -> Result<Vec<Challenge>, Error
                 threshold: condition.and_then(|cond| uint(cond, "threshold")),
                 starts_at: window.and_then(|w| string(w, "starts_at")),
                 ends_at: window.and_then(|w| string(w, "ends_at")),
-                featured: boolean(c, "featured") == Some(true) || get(c, "active_period").is_some(),
+                featured: boolean(c, "featured") == Some(true),
                 winner: get(c, "winner").and_then(parse_reward_card),
             })
         })
