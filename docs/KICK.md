@@ -526,6 +526,26 @@ kicksdk also builds the two channel follow rows (`website::follow_request`,
 | `PUT` | `/api/internal/v1/channels/{channel}/chatroom/settings` | Chatroom settings |
 | `GET` | `/api/internal/v1/user/moderators` | Channels the user moderates |
 
+#### 5.4.1 Email/password login: blocked by Kasada (probed 2026-11-30)
+
+Probed without credentials, honest `User-Agent: kicksdk`, no account involved:
+
+| Request | Answer |
+|---|---|
+| `GET kick.com/kick-token-provider` | 200 `{enabled: true, nameFieldName: "_kick_token_<random>", unrandomizedNameFieldName: "_kick_token", validFromFieldName: "_kick_token_valid_from", encryptedValidFrom}`: the anti-bot fields `POST mobile/login` needs, passed to a plain client |
+| `GET kick.com/mobile/login` | 405 `allow: POST` (the route exists) |
+| `POST kick.com/mobile/login` (empty JSON body) | **429**, empty body, `x-kpsdk-r: 1-AA`, `x-kpsdk-ct: …`, `Set-Cookie: KP_UIDz…`: Kasada's challenge, issued before Kick's own validation runs |
+
+The `x-kpsdk-*` / `KP_UIDz` headers are Kasada bot protection: the client must
+run Kasada's JavaScript and send back a computed proof (`x-kpsdk-ct`/`cd`).
+A non-browser cannot answer it honestly, and kicksdk does not try to solve or
+spoof it. So `login` from kicksdk is **not feasible**; nothing was submitted
+and no account was used. Never reached, so still unknown: whether the mobile
+token is the website `session_token`, how 2FA is sent, the website logout
+request, and `DELETE api/v2/mobile-tokens/{token}`. Viewers keep pasting
+their `session_token` (§5.2); the user who signs out in the browser
+invalidates it.
+
 ## 6. Realtime chat feed
 
 ### 6.1 Centrifugo (since October 2026)
