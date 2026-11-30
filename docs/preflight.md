@@ -75,3 +75,5 @@ If no item above would have caught it, add one.
 | 2026-11-29 | CI on dev, 8cf4f3b | `mix format --check-formatted` | no mix locally; long asserts not wrapped by hand |
 | 2026-11-29 | Release v0.4.0-beta.1 | npm package (WebAssembly) | no release dry run with a pre-release version: `npm publish --dry-run` refuses a pre-release without `--tag`. Fixed in `build.yml`; released as beta.2 |
 | 2026-11-29 | CI on dev, 0.4.0-beta.4 | `mix format --check-formatted` | no mix locally; new asserts in `kicksdk_test.exs` over 98 columns or without blank lines around them |
+| 2026-11-30 | CI on dev, 0.4.0-beta.6 (8303c68) | mypy `--strict` (3.9, 3.14) | `json.loads(req.body)` on `Optional[str]` in a new test; local mypy run was read only for `website.py`, not the test file. Assert `body is not None` first |
+| 2026-11-30 | CI on dev, 0.4.0-beta.6 (8303c68) | `mix format --check-formatted` | no mix locally; a new `do: Kicksdk.call_request(...)` over the 110-column `line_length` in `.formatter.exs`; such a `do:` breaks into a multi-line call |

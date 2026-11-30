@@ -278,7 +278,12 @@ defmodule Kicksdk.Website do
   @doc "The viewer's channel-points balance on a channel (needs a session)."
   @spec points_request(String.t(), String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
   def points_request(session, channel_slug, endpoints \\ nil),
-    do: Kicksdk.call_request("website.points_request", %{session: session, channel_slug: channel_slug}, endpoints)
+    do:
+      Kicksdk.call_request(
+        "website.points_request",
+        %{session: session, channel_slug: channel_slug},
+        endpoints
+      )
 
   @doc "Reads a points answer."
   @spec parse_points(integer(), binary()) :: Kicksdk.result(non_neg_integer())

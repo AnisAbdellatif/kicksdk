@@ -144,10 +144,12 @@ def test_channel_points() -> None:
     red1 = website.redeem_request("sess", "abc", "01JX", "t1")
     assert red1.url == "https://kick.com/api/v2/channels/abc/rewards/01JX/redeem"
     import json
+    assert red1.body is not None
     body1 = json.loads(red1.body)
     assert body1["transaction_id"] == "t1" and "message" not in body1
 
     red2 = website.redeem_request("sess", "abc", "01JX", "t1", message="hello")
+    assert red2.body is not None
     body2 = json.loads(red2.body)
     assert body2["message"] == "hello"
 
