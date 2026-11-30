@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## 0.4.0-beta.6
 ### Website API
 - `website::channel_videos_request` / `website::parse_channel_videos` (`GET /api/v2/channels/<slug>/videos`, no session) and `website::video_request` / `website::parse_video` (`GET /api/v1/video/<uuid>`, no session): `ChannelVideo` {`uuid`, `livestream_id`, `title`, `source`, `started_at`, `duration_ms`, `views`, `category`, `language`, `channel_slug`, `channel_name`, `profile_picture`}; `thumbnail` is not read (the channel's preview in a list, a 300-second signed URL alone). `fetchChannelVideos` and `fetchVideo` helpers in Dart (io). Recorded 2026-11-30.
 - Website: Daily Rewards — `challenges_request`/`claim_challenge_request` and their parsers; Dart `fetchChallenges`, `claimChallenge`. Unrecorded endpoints.
