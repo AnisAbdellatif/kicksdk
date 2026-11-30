@@ -1150,6 +1150,30 @@ pub fn parse_channel_links(status: Num, body: &str) -> Result<JsValue, JsValue> 
     result(website::parse_channel_links(http_status(&status)?, body))
 }
 
+/// A channel's past broadcasts (no session).
+#[wasm_bindgen(js_name = channelVideosRequest, unchecked_return_type = "HttpRequest")]
+pub fn channel_videos_request(slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::channel_videos_request(&to_endpoints(endpoints)?, slug))
+}
+
+/// Reads a channel videos answer.
+#[wasm_bindgen(js_name = parseChannelVideos)]
+pub fn parse_channel_videos(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_channel_videos(http_status(&status)?, body))
+}
+
+/// One past broadcast by uuid (no session).
+#[wasm_bindgen(js_name = videoRequest, unchecked_return_type = "HttpRequest")]
+pub fn video_request(uuid: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::video_request(&to_endpoints(endpoints)?, uuid))
+}
+
+/// Reads a video answer.
+#[wasm_bindgen(js_name = parseVideo)]
+pub fn parse_video(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_video(http_status(&status)?, body))
+}
+
 /// The featured live channels kick.com shows signed-out visitors; needs no session.
 #[wasm_bindgen(js_name = featuredRequest, unchecked_return_type = "HttpRequest")]
 pub fn featured_request(language: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {

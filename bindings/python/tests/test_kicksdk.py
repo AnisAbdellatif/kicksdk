@@ -103,6 +103,27 @@ def test_channel_socials_and_links() -> None:
     assert e.value.status == 404
 
 
+def test_channel_videos_and_video() -> None:
+    assert website.channel_videos_request("abc").url == "https://kick.com/api/v2/channels/abc/videos"
+    (p,) = files("website", "channel-videos.json")
+    videos = website.parse_channel_videos(*response(p))
+    assert len(videos) == 3
+    assert videos[0]["uuid"] == "00000000-0000-4000-8000-000000000001"
+    (p,) = files("website", "channel-videos-missing")
+    with pytest.raises(KickError) as e:
+        website.parse_channel_videos(*response(p))
+    assert e.value.status == 404
+
+    assert website.video_request("u-1").url == "https://kick.com/api/v1/video/u-1"
+    (p,) = files("website", "0018-video")
+    video = website.parse_video(*response(p))
+    assert video["channel_slug"] == "user0001"
+    (p,) = files("website", "video-missing")
+    with pytest.raises(KickError) as e:
+        website.parse_video(*response(p))
+    assert e.value.status == 404
+
+
 def test_recommendations() -> None:
     (p,) = files("website", "recommended-sidebar")
     live = website.parse_sidebar(*response(p))

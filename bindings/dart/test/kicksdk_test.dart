@@ -112,6 +112,23 @@ void main() {
     expect(() => Website.parseChannelLinks(ms, mb), throwsA(isA<KickException>()));
   });
 
+  test('website channel videos and video parse', () {
+    expect(Website.channelVideosRequest('abc').url.toString(), 'https://kick.com/api/v2/channels/abc/videos');
+    final (vs, vb) = response(files('website', 'channel-videos.json').single);
+    final videos = Website.parseChannelVideos(vs, vb);
+    expect(videos.length, 3);
+    expect(videos.first['uuid'], '00000000-0000-4000-8000-000000000001');
+    final (ms, mb) = response(files('website', 'channel-videos-missing').single);
+    expect(() => Website.parseChannelVideos(ms, mb), throwsA(isA<KickException>()));
+
+    expect(Website.videoRequest('u-1').url.toString(), 'https://kick.com/api/v1/video/u-1');
+    final (oneS, oneB) = response(files('website', '0018-video').single);
+    final video = Website.parseVideo(oneS, oneB);
+    expect(video['channel_slug'], 'user0001');
+    final (vms, vmb) = response(files('website', 'video-missing').single);
+    expect(() => Website.parseVideo(vms, vmb), throwsA(isA<KickException>()));
+  });
+
   test('website recommendations parse', () {
     final (ss, sb) = response(files('website', 'recommended-sidebar').single);
     final live = Website.parseSidebar(ss, sb);
