@@ -25,7 +25,7 @@
 use crate::events::{self, ChatMessage, KickEvent};
 use crate::http::{self, Endpoints, Error, Method, Request, segment};
 use crate::ids::{ChannelId, ChatroomId, UserId};
-use crate::lenient::{array, boolean, get, int, string, uint};
+use crate::lenient::{array, boolean, get, id_string, int, string, uint};
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -598,6 +598,11 @@ pub fn parse_user(status: u16, body: &str) -> Result<SessionUser, Error> {
     })
 }
 
+/// `https://web.kick.com/api/v1`: `endpoints.realtime`'s parent.
+fn web_api(endpoints: &Endpoints) -> &str {
+    endpoints.realtime.strip_suffix("/realtime").unwrap_or(&endpoints.realtime)
+}
+
 /// The preview image of a channel's live stream: a plain GET, no session, a
 /// JPEG that Kick refreshes while the channel is live (`height` 160, 360, 480,
 /// 720 or 1080 are what kick.com asks for). Offline channels answer an error.
@@ -610,7 +615,7 @@ pub fn thumbnail_url(endpoints: &Endpoints, channel_id: ChannelId, height: u32) 
     if !(1..=2160).contains(&height) {
         return Err(Error::Invalid(format!("{height} pixels; 1 to 2160")));
     }
-    let root = endpoints.realtime.strip_suffix("/realtime").unwrap_or(&endpoints.realtime);
+    let root = web_api(endpoints);
     Ok(format!("{root}/channels/{channel_id}/thumbnail.jpeg?height={height}"))
 }
 
@@ -639,7 +644,7 @@ pub struct RecommendedChannel {
 }
 
 fn web_v1(endpoints: &Endpoints, path: &str) -> String {
-    let root = endpoints.realtime.strip_suffix("/realtime").unwrap_or(&endpoints.realtime);
+    let root = web_api(endpoints);
     format!("{root}/{path}")
 }
 
@@ -1153,6 +1158,175 @@ pub fn parse_json(status: u16, body: &str) -> Result<Value, Error> {
     http::json(status, body)
 }
 
+/// A reward card won from a challenge.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct RewardCard {
+    /// Card id.
+    pub id: Option<String>,
+    /// Card rarity.
+    pub rarity: Option<String>,
+    /// Image URL of the card.
+    pub card_url: Option<String>,
+}
+
+/// A Daily Reward or event challenge.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct Challenge {
+    /// Challenge id.
+    pub id: String,
+    /// Display name.
+    pub name: Option<String>,
+    /// Recurrence (`daily`, ...).
+    pub recurrence: Option<String>,
+    /// Status (`in_progress`, `claimable`, `claimed`, ...).
+    pub status: String,
+    /// Condition type (`watch_time_minutes`, ...).
+    pub condition_type: Option<String>,
+    /// Current progress toward the threshold.
+    pub progress: Option<u64>,
+    /// Progress threshold needed to complete the challenge.
+    pub threshold: Option<u64>,
+    /// Window start timestamp (RFC 3339).
+    pub starts_at: Option<String>,
+    /// Window end timestamp (RFC 3339).
+    pub ends_at: Option<String>,
+    /// Whether this is a featured/event challenge.
+    pub featured: bool,
+    /// Won card details, when claimed.
+    pub winner: Option<RewardCard>,
+}
+
+/// Consolation progress awarded when a card won was already owned.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct Consolation {
+    /// Watch time minutes credited.
+    pub watch_time_minutes: Option<u64>,
+    /// Next level badge indicator.
+    pub next_level_badge: Option<String>,
+}
+
+/// The result of claiming a challenge.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct ChallengeClaim {
+    /// Reveal animation type.
+    pub reveal_type: Option<String>,
+    /// Won card details.
+    pub winner: Option<RewardCard>,
+    /// Consolation progress when the card was already owned.
+    pub consolation: Option<Consolation>,
+}
+
+/// The viewer's gamification level and XP progress.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct UserLevel {
+    /// Current level.
+    pub level: u64,
+    /// Current XP progress toward the next level.
+    pub progress_xp: u64,
+    /// Total XP required to reach the next level.
+    pub xp_to_next_level: u64,
+}
+
+fn parse_reward_card(v: &Value) -> Option<RewardCard> {
+    if !v.is_object() {
+        return None;
+    }
+    Some(RewardCard { id: id_string(v, "id"), rarity: string(v, "rarity"), card_url: string(v, "card_url") })
+}
+
+fn parse_consolation(v: &Value) -> Option<Consolation> {
+    if !v.is_object() {
+        return None;
+    }
+    Some(Consolation {
+        watch_time_minutes: uint(v, "watch_time_minutes"),
+        next_level_badge: id_string(v, "next_level_badge"),
+    })
+}
+
+/// The viewer's Daily Reward and event challenges (`GET /gamification/challenges`).
+///
+/// kick.com's private website API, reverse-engineered, not recorded yet.
+pub fn challenges_request(endpoints: &Endpoints, session: &str) -> Result<Request, Error> {
+    let url = format!("{}/gamification/challenges", web_api(endpoints));
+    acting(Request::new(Method::Get, url), session)
+}
+
+/// Reads a [`challenges_request`] answer.
+pub fn parse_challenges(status: u16, body: &str) -> Result<Vec<Challenge>, Error> {
+    let v = http::json(status, body)?;
+    let target = get(&v, "data").unwrap_or(&v);
+    let list = target.as_array().ok_or_else(|| Error::shape("`data` is not an array"))?;
+    Ok(list
+        .iter()
+        .filter_map(|c| {
+            let id = id_string(c, "id")?;
+            let status = string(c, "status")?;
+            let condition = get(c, "condition");
+            let window = get(c, "window");
+            Some(Challenge {
+                id,
+                name: string(c, "name"),
+                recurrence: string(c, "recurrence"),
+                status,
+                condition_type: condition.and_then(|cond| string(cond, "type")),
+                progress: condition.and_then(|cond| uint(cond, "progress")),
+                threshold: condition.and_then(|cond| uint(cond, "threshold")),
+                starts_at: window.and_then(|w| string(w, "starts_at")),
+                ends_at: window.and_then(|w| string(w, "ends_at")),
+                featured: boolean(c, "featured") == Some(true),
+                winner: get(c, "winner").and_then(parse_reward_card),
+            })
+        })
+        .collect())
+}
+
+/// Claims one Daily Reward or event challenge (`POST /gamification/challenges/{id}/claim`).
+///
+/// kick.com's private website API, reverse-engineered, not recorded yet.
+pub fn claim_challenge_request(endpoints: &Endpoints, session: &str, challenge_id: &str) -> Result<Request, Error> {
+    if challenge_id.trim().is_empty() {
+        return Err(Error::Invalid("blank challenge id".into()));
+    }
+    let id = segment("challenge_id", challenge_id)?;
+    let url = format!("{}/gamification/challenges/{id}/claim", web_api(endpoints));
+    acting(Request::new(Method::Post, url), session)
+}
+
+/// Reads a [`claim_challenge_request`] answer.
+pub fn parse_challenge_claim(status: u16, body: &str) -> Result<ChallengeClaim, Error> {
+    let v = http::json(status, body)?;
+    let root = get(&v, "data").unwrap_or(&v);
+    Ok(ChallengeClaim {
+        reveal_type: string(root, "reveal_type"),
+        winner: get(root, "winner").and_then(parse_reward_card),
+        consolation: get(root, "consolation").and_then(parse_consolation),
+    })
+}
+
+/// The viewer's gamification level and XP progress (`GET /gamification/user/level`).
+///
+/// kick.com's private website API, reverse-engineered, not recorded yet.
+pub fn user_level_request(endpoints: &Endpoints, session: &str) -> Result<Request, Error> {
+    let url = format!("{}/gamification/user/level", web_api(endpoints));
+    acting(Request::new(Method::Get, url), session)
+}
+
+/// Reads a [`user_level_request`] answer.
+pub fn parse_user_level(status: u16, body: &str) -> Result<UserLevel, Error> {
+    let v = http::json(status, body)?;
+    let root = get(&v, "data").unwrap_or(&v);
+    let level = uint(root, "level").ok_or_else(|| Error::shape("no `level`"))?;
+    let progress_xp = uint(root, "progress_xp").unwrap_or(0);
+    let xp_to_next_level = uint(root, "xp_to_next_level").unwrap_or(0);
+    Ok(UserLevel { level, progress_xp, xp_to_next_level })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1343,5 +1517,154 @@ mod tests {
         assert!(s.subscribers_only && !s.emotes_only);
         assert!(parse_chatroom_settings(200, r#"{"slow_mode":{"enabled":true}}"#).is_err());
         assert_eq!(parse_chatroom_settings(404, "{}").unwrap_err().status(), Some(404));
+    }
+
+    #[test]
+    fn daily_rewards_requests_and_parsers() {
+        let e = Endpoints::default();
+        let r = challenges_request(&e, "s").unwrap();
+        assert_eq!(r.url, "https://web.kick.com/api/v1/gamification/challenges");
+        assert_eq!(r.method, Method::Get);
+        assert!(r.headers.contains(&("authorization".into(), "Bearer s".into())));
+        assert!(r.headers.contains(&("x-app-platform".into(), "web".into())));
+
+        let r = claim_challenge_request(&e, "s", "01J/x").unwrap();
+        assert_eq!(
+            r.url,
+            format!(
+                "https://web.kick.com/api/v1/gamification/challenges/{}/claim",
+                segment("challenge_id", "01J/x").unwrap()
+            )
+        );
+        assert_eq!(r.url, "https://web.kick.com/api/v1/gamification/challenges/01J%2Fx/claim");
+        assert_eq!(r.method, Method::Post);
+        assert!(r.body.is_none());
+        assert!(claim_challenge_request(&e, "s", "").is_err());
+        assert!(claim_challenge_request(&e, "s", "   ").is_err());
+
+        let r = user_level_request(&e, "s").unwrap();
+        assert_eq!(r.url, "https://web.kick.com/api/v1/gamification/user/level");
+        assert_eq!(r.method, Method::Get);
+        assert!(r.headers.contains(&("authorization".into(), "Bearer s".into())));
+        assert!(r.headers.contains(&("x-app-platform".into(), "web".into())));
+
+        let body = r#"{
+            "data": [
+                {
+                    "id": "c1",
+                    "name": "Daily Watch",
+                    "recurrence": "daily",
+                    "status": "in_progress",
+                    "condition": {
+                        "type": "watch_time_minutes",
+                        "progress": 37,
+                        "threshold": 60
+                    },
+                    "window": {
+                        "ends_at": "2026-11-30T23:59:59Z"
+                    },
+                    "featured": false
+                },
+                {
+                    "id": 42,
+                    "name": "Event Challenge",
+                    "status": "claimed",
+                    "featured": true,
+                    "winner": {
+                        "id": "card_1",
+                        "rarity": "legendary",
+                        "card_url": "https://example.com/card.png"
+                    }
+                },
+                {
+                    "id": "c3"
+                }
+            ]
+        }"#;
+        let list = parse_challenges(200, body).unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!(
+            list[0],
+            Challenge {
+                id: "c1".into(),
+                name: Some("Daily Watch".into()),
+                recurrence: Some("daily".into()),
+                status: "in_progress".into(),
+                condition_type: Some("watch_time_minutes".into()),
+                progress: Some(37),
+                threshold: Some(60),
+                starts_at: None,
+                ends_at: Some("2026-11-30T23:59:59Z".into()),
+                featured: false,
+                winner: None,
+            }
+        );
+        assert_eq!(
+            list[1],
+            Challenge {
+                id: "42".into(),
+                name: Some("Event Challenge".into()),
+                recurrence: None,
+                status: "claimed".into(),
+                condition_type: None,
+                progress: None,
+                threshold: None,
+                starts_at: None,
+                ends_at: None,
+                featured: true,
+                winner: Some(RewardCard {
+                    id: Some("card_1".into()),
+                    rarity: Some("legendary".into()),
+                    card_url: Some("https://example.com/card.png".into()),
+                }),
+            }
+        );
+
+        assert!(parse_challenges(401, "{}").is_err());
+        assert!(parse_challenges(200, r#"{"data": {}}"#).is_err());
+
+        let body1 = r#"{
+            "data": {
+                "reveal_type": "instant",
+                "winner": {
+                    "id": "c1",
+                    "rarity": "rare",
+                    "card_url": "https://example.com/c1.png"
+                }
+            }
+        }"#;
+        let claim1 = parse_challenge_claim(200, body1).unwrap();
+        assert_eq!(claim1.reveal_type, Some("instant".into()));
+        assert_eq!(
+            claim1.winner,
+            Some(RewardCard {
+                id: Some("c1".into()),
+                rarity: Some("rare".into()),
+                card_url: Some("https://example.com/c1.png".into()),
+            })
+        );
+        assert_eq!(claim1.consolation, None);
+
+        let body2 = r#"{
+            "data": {
+                "consolation": {
+                    "watch_time_minutes": 12,
+                    "next_level_badge": 43
+                }
+            }
+        }"#;
+        let claim2 = parse_challenge_claim(200, body2).unwrap();
+        assert_eq!(
+            claim2.consolation,
+            Some(Consolation { watch_time_minutes: Some(12), next_level_badge: Some("43".into()) })
+        );
+
+        let body_level = r#"{"data":{"level":42,"progress_xp":120,"xp_to_next_level":80}}"#;
+        let ul = parse_user_level(200, body_level).unwrap();
+        assert_eq!(ul, UserLevel { level: 42, progress_xp: 120, xp_to_next_level: 80 });
+        let body_noxp = r#"{"data":{"level":10}}"#;
+        let ul2 = parse_user_level(200, body_noxp).unwrap();
+        assert_eq!(ul2, UserLevel { level: 10, progress_xp: 0, xp_to_next_level: 0 });
+        assert!(parse_user_level(200, r#"{"data":{}}"#).is_err());
     }
 }

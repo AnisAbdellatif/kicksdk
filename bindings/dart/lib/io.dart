@@ -500,6 +500,65 @@ Future<Json> fetchSessionUser(
   }
 }
 
+/// Fetches the viewer's Daily Reward and event challenges.
+///
+/// Throws [KickException] with status 401/403 when the session is not signed in.
+Future<List<Json>> fetchChallenges(
+  String session, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(client, Website.challengesRequest(session, endpoints: endpoints), timeout);
+    return Website.parseChallenges(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
+/// Claims one Daily Reward or event challenge.
+///
+/// Throws [KickException] with status 401/403 when the session is not signed in.
+Future<Json> claimChallenge(
+  String session,
+  String challengeId, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(
+      client,
+      Website.claimChallengeRequest(session, challengeId, endpoints: endpoints),
+      timeout,
+    );
+    return Website.parseChallengeClaim(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
+/// Fetches the viewer's gamification level and XP progress.
+///
+/// Throws [KickException] with status 401/403 when the session is not signed in.
+Future<Json> fetchUserLevel(
+  String session, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(client, Website.userLevelRequest(session, endpoints: endpoints), timeout);
+    return Website.parseUserLevel(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
 /// Fetches a channel's emote sets (no session): `[{id, name, emotes: [{id, name, channel_id, subscribers_only}]}]`.
 Future<List<Json>> fetchEmotes(
   String channelSlug, {

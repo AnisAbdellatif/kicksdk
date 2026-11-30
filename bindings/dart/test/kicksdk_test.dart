@@ -93,6 +93,32 @@ void main() {
     expect(f.url.toString(), 'https://kick.com/api/v2/channels/somechannel/follow');
     expect(Website.unfollowRequest('sess', 'somechannel').method, 'DELETE');
     expect(() => Website.followRequest('sess', '..'), throwsA(isA<KickException>()));
+
+    final cReq = Website.challengesRequest('sess');
+    expect(cReq.url.toString(), 'https://web.kick.com/api/v1/gamification/challenges');
+    expect(cReq.method, 'GET');
+    expect(cReq.headers, contains(('authorization', 'Bearer sess')));
+    expect(cReq.headers, contains(('x-app-platform', 'web')));
+
+    final clReq = Website.claimChallengeRequest('sess', 'ch_1');
+    expect(clReq.url.toString(), 'https://web.kick.com/api/v1/gamification/challenges/ch_1/claim');
+    expect(clReq.method, 'POST');
+    expect(clReq.body, isNull);
+
+    final ulReq = Website.userLevelRequest('sess');
+    expect(ulReq.url.toString(), 'https://web.kick.com/api/v1/gamification/user/level');
+    expect(ulReq.method, 'GET');
+
+    final challenges = Website.parseChallenges(200, '{"data":[{"id":"1","status":"in_progress"}]}');
+    expect(challenges.first['id'], '1');
+    expect(challenges.first['status'], 'in_progress');
+
+    final claim = Website.parseChallengeClaim(200, '{"data":{"reveal_type":"instant","winner":{"id":"c1"}}}');
+    expect(claim['reveal_type'], 'instant');
+    expect(claim['winner']['id'], 'c1');
+
+    final level = Website.parseUserLevel(200, '{"data":{"level":5,"progress_xp":10,"xp_to_next_level":20}}');
+    expect(level['level'], 5);
   });
 
   test('website channel socials and links parse', () {

@@ -1108,6 +1108,46 @@ pub fn parse_user(status: Num, body: &str) -> Result<JsValue, JsValue> {
     result(website::parse_user(http_status(&status)?, body))
 }
 
+/// The viewer's Daily Reward and event challenges.
+#[wasm_bindgen(js_name = challengesRequest, unchecked_return_type = "HttpRequest")]
+pub fn challenges_request(session: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::challenges_request(&to_endpoints(endpoints)?, session))
+}
+
+/// Reads a challenges answer.
+#[wasm_bindgen(js_name = parseChallenges)]
+pub fn parse_challenges(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_challenges(http_status(&status)?, body))
+}
+
+/// Claims one Daily Reward or event challenge.
+#[wasm_bindgen(js_name = claimChallengeRequest, unchecked_return_type = "HttpRequest")]
+pub fn claim_challenge_request(
+    session: &str,
+    challenge_id: &str,
+    endpoints: Option<EndpointsArg>,
+) -> Result<JsValue, JsValue> {
+    result(website::claim_challenge_request(&to_endpoints(endpoints)?, session, challenge_id))
+}
+
+/// Reads a claim challenge answer.
+#[wasm_bindgen(js_name = parseChallengeClaim)]
+pub fn parse_challenge_claim(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_challenge_claim(http_status(&status)?, body))
+}
+
+/// The viewer's gamification level and XP progress.
+#[wasm_bindgen(js_name = userLevelRequest, unchecked_return_type = "HttpRequest")]
+pub fn user_level_request(session: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::user_level_request(&to_endpoints(endpoints)?, session))
+}
+
+/// Reads a user level answer.
+#[wasm_bindgen(js_name = parseUserLevel)]
+pub fn parse_user_level(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_user_level(http_status(&status)?, body))
+}
+
 /// The variants of an HLS master playlist (a live channel's `playback_url`), highest bandwidth first.
 #[wasm_bindgen(js_name = parseHlsMaster)]
 pub fn parse_hls_master(base: &str, playlist: &str) -> Result<JsValue, JsValue> {

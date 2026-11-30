@@ -211,6 +211,30 @@ def parse_similar(status: int, body: str) -> list[dict]:
     return _call("website.parse_similar", status=status, body=body)
 
 
+def challenges_request(session: str, endpoints: E = None) -> Request:
+    return _request("website.challenges_request", session=session, endpoints=endpoints)
+
+
+def parse_challenges(status: int, body: str) -> list[dict]:
+    return _call("website.parse_challenges", status=status, body=body)
+
+
+def claim_challenge_request(session: str, challenge_id: str, endpoints: E = None) -> Request:
+    return _request("website.claim_challenge_request", session=session, challenge_id=challenge_id, endpoints=endpoints)
+
+
+def parse_challenge_claim(status: int, body: str) -> dict:
+    return _call("website.parse_challenge_claim", status=status, body=body)
+
+
+def user_level_request(session: str, endpoints: E = None) -> Request:
+    return _request("website.user_level_request", session=session, endpoints=endpoints)
+
+
+def parse_user_level(status: int, body: str) -> dict:
+    return _call("website.parse_user_level", status=status, body=body)
+
+
 def search_request(query: str, endpoints: E = None) -> Request:
     return _request("website.search_request", query=query, endpoints=endpoints)
 

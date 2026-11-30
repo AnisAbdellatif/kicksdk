@@ -2,6 +2,8 @@
 ## Unreleased
 ### Website API
 - `website::channel_videos_request` / `website::parse_channel_videos` (`GET /api/v2/channels/<slug>/videos`, no session) and `website::video_request` / `website::parse_video` (`GET /api/v1/video/<uuid>`, no session): `ChannelVideo` {`uuid`, `livestream_id`, `title`, `source`, `started_at`, `duration_ms`, `views`, `category`, `language`, `channel_slug`, `channel_name`, `profile_picture`}; `thumbnail` is not read (the channel's preview in a list, a 300-second signed URL alone). `fetchChannelVideos` and `fetchVideo` helpers in Dart (io). Recorded 2026-11-30.
+- Website: Daily Rewards — `challenges_request`/`claim_challenge_request`/`user_level_request` and their parsers; Dart `fetchChallenges`, `claimChallenge`, `fetchUserLevel`. Unrecorded endpoints.
+
 ## 0.4.0-beta.5
 ### Dart
 - The macOS (Apple) prebuilt `libkicksdk_ffi.dylib` is now linked with `-headerpad_max_install_names`. Dart's native-assets bundling rewrites a library's install name to its final path, and without that header room `install_name_tool` failed ("larger updated load commands do not fit"), so `dart run` and `dart test` aborted at the build hook on macOS for any package depending on kicksdk. The release build now checks that a 200-character install name fits. Takes effect with this release's binaries (their checksums ship in `hook/checksums.json`).
