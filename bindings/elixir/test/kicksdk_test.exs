@@ -107,6 +107,36 @@ defmodule KicksdkTest do
     assert {:error, {:status, 404, _}} = Website.parse_channel_links(status, body)
   end
 
+  test "website channel videos and video" do
+    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/videos"}} =
+             Website.channel_videos_request("abc")
+
+    [path] = files("website", "channel-videos.json")
+    {status, body} = response(path)
+
+    assert {:ok, [%{"uuid" => "00000000-0000-4000-8000-000000000001"} | _] = videos} =
+             Website.parse_channel_videos(status, body)
+
+    assert length(videos) == 3
+
+    [path] = files("website", "channel-videos-missing")
+    {status, body} = response(path)
+    assert {:error, {:status, 404, _}} = Website.parse_channel_videos(status, body)
+
+    assert {:ok, %{"url" => "https://kick.com/api/v1/video/u-1"}} =
+             Website.video_request("u-1")
+
+    [path] = files("website", "0018-video")
+    {status, body} = response(path)
+
+    assert {:ok, %{"channel_slug" => "user0001"}} =
+             Website.parse_video(status, body)
+
+    [path] = files("website", "video-missing")
+    {status, body} = response(path)
+    assert {:error, {:status, 404, _}} = Website.parse_video(status, body)
+  end
+
   test "website recommendations" do
     [path] = files("website", "recommended-sidebar")
     {status, body} = response(path)

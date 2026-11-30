@@ -635,6 +635,16 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_channel_links(s, b))
         }
+        "website.channel_videos_request" => ok(website::channel_videos_request(&a.endpoints()?, a.str("slug")?)),
+        "website.parse_channel_videos" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_channel_videos(s, b))
+        }
+        "website.video_request" => ok(website::video_request(&a.endpoints()?, a.str("uuid")?)),
+        "website.parse_video" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_video(s, b))
+        }
         "website.sidebar_request" => {
             ok(website::sidebar_request(&a.endpoints()?, a.str("session")?, a.opt_str("lang_code")?.unwrap_or("en")))
         }
@@ -986,6 +996,10 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_user",
     "website.channel_links_request",
     "website.parse_channel_links",
+    "website.channel_videos_request",
+    "website.parse_channel_videos",
+    "website.video_request",
+    "website.parse_video",
     "hls.parse_master",
     "hls.rewrite_prefetch",
     "website.thumbnail_url",

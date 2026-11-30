@@ -808,6 +808,19 @@ abstract final class Website {
   static List<Json> parseChannelLinks(int status, String body) =>
       _parse<List>('website.parse_channel_links', status, body).cast<Json>();
 
+  /// A channel's past broadcasts, newest first (`GET /api/v2/channels/<slug>/videos`, no session):
+  /// `[{uuid, livestream_id, title, source, started_at, duration_ms, views, category, language}]`.
+  static KickRequest channelVideosRequest(String slug, {Map<String, String>? endpoints}) =>
+      _req('website.channel_videos_request', {'slug': slug}, endpoints);
+  static List<Json> parseChannelVideos(int status, String body) =>
+      _parse<List>('website.parse_channel_videos', status, body).cast<Json>();
+
+  /// One past broadcast by uuid (`GET /api/v1/video/<uuid>`, no session): the same fields plus
+  /// `channel_slug`, `channel_name`, `profile_picture`. 404 for an unknown uuid.
+  static KickRequest videoRequest(String uuid, {Map<String, String>? endpoints}) =>
+      _req('website.video_request', {'uuid': uuid}, endpoints);
+  static Json parseVideo(int status, String body) => _parse('website.parse_video', status, body);
+
   /// The featured live channels signed-out visitors see (no session); same fields as [parseSidebar].
   static KickRequest featuredRequest({String language = 'en', Map<String, String>? endpoints}) =>
       _req('website.featured_request', {'language': language}, endpoints);

@@ -169,6 +169,28 @@ test('website channel socials and links', () => {
   assert.throws(() => sdk.parseChannelLinks(m.status, m.body), (e) => e.status === 404);
 });
 
+test('website channel videos and video', () => {
+  const answer = (part) => {
+    const dir = path.join(FIXTURES, 'website');
+    const name = readdirSync(dir).find((f) => f.includes(part));
+    return JSON.parse(readFileSync(path.join(dir, name), 'utf8')).response;
+  };
+  assert.equal(sdk.channelVideosRequest('abc').url, 'https://kick.com/api/v2/channels/abc/videos');
+  const v = answer('channel-videos.json');
+  const videos = sdk.parseChannelVideos(v.status, v.body);
+  assert.equal(videos.length, 3);
+  assert.equal(videos[0].uuid, '00000000-0000-4000-8000-000000000001');
+  const vm = answer('channel-videos-missing');
+  assert.throws(() => sdk.parseChannelVideos(vm.status, vm.body), (e) => e.status === 404);
+
+  assert.equal(sdk.videoRequest('u-1').url, 'https://kick.com/api/v1/video/u-1');
+  const one = answer('0018-video');
+  const video = sdk.parseVideo(one.status, one.body);
+  assert.equal(video.channel_slug, 'user0001');
+  const missing = answer('video-missing');
+  assert.throws(() => sdk.parseVideo(missing.status, missing.body), (e) => e.status === 404);
+});
+
 test('website recommendations', () => {
   const dir = path.join(FIXTURES, 'website');
   const answer = (part) =>

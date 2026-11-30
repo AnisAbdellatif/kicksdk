@@ -859,6 +859,102 @@ pub fn parse_channel_links(status: u16, body: &str) -> Result<Vec<ChannelLink>, 
     Ok(links)
 }
 
+/// One past broadcast (a VOD), as [`parse_channel_videos`] and [`parse_video`] return it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct ChannelVideo {
+    /// The video's id (`video.uuid` in a list, `uuid` alone): what [`video_request`] takes.
+    pub uuid: String,
+    /// The live stream it recorded.
+    pub livestream_id: Option<u64>,
+    /// The stream's title (`session_title`); `None` when empty.
+    pub title: Option<String>,
+    /// The recording's HLS master playlist. Unsigned; `None` when missing or empty.
+    pub source: Option<String>,
+    /// Kick's `start_time` as written: UTC without a zone in a list, zoned from [`video_request`].
+    pub started_at: Option<String>,
+    /// Length in milliseconds (Kick's `duration`).
+    pub duration_ms: Option<u64>,
+    /// Views.
+    pub views: Option<u64>,
+    /// The first category's name.
+    pub category: Option<String>,
+    /// The stream's language by name (`English`).
+    pub language: Option<String>,
+    /// The channel's slug; only from [`video_request`].
+    pub channel_slug: Option<String>,
+    /// The owner's display name; only from [`video_request`].
+    pub channel_name: Option<String>,
+    /// The owner's picture (`profilepic`, also read as `profile_pic`); only from [`video_request`].
+    pub profile_picture: Option<String>,
+}
+
+/// A channel's past broadcasts (`GET /api/v2/channels/<slug>/videos`, no session).
+/// **404** when the channel is unknown.
+pub fn channel_videos_request(endpoints: &Endpoints, slug: &str) -> Result<Request, Error> {
+    Ok(Request::new(Method::Get, v2(endpoints, &format!("/channels/{}/videos", segment("slug", slug)?))))
+}
+
+/// Reads a [`channel_videos_request`] answer.
+pub fn parse_channel_videos(status: u16, body: &str) -> Result<Vec<ChannelVideo>, Error> {
+    let v = http::json(status, body)?;
+    let items = v.as_array().ok_or_else(|| Error::shape("not an array of videos"))?;
+    Ok(items
+        .iter()
+        .filter_map(|l| {
+            let uuid = get(l, "video").and_then(|v| string(v, "uuid")).filter(|s| !s.is_empty())?;
+            Some(ChannelVideo {
+                uuid,
+                livestream_id: uint(l, "id"),
+                title: string(l, "session_title").filter(|s| !s.is_empty()),
+                source: string(l, "source").filter(|s| !s.is_empty()),
+                started_at: string(l, "start_time").filter(|s| !s.is_empty()),
+                duration_ms: uint(l, "duration"),
+                views: uint(l, "views").or_else(|| get(l, "video").and_then(|v| uint(v, "views"))),
+                category: array(l, "categories").first().and_then(|c| string(c, "name")).filter(|s| !s.is_empty()),
+                language: string(l, "language").filter(|s| !s.is_empty()),
+                channel_slug: None,
+                channel_name: None,
+                profile_picture: None,
+            })
+        })
+        .collect())
+}
+
+/// One past broadcast by uuid (`GET /api/v1/video/<uuid>`, no session).
+/// **404** when the video is unknown.
+pub fn video_request(endpoints: &Endpoints, uuid: &str) -> Result<Request, Error> {
+    Ok(Request::new(Method::Get, format!("{}/api/v1/video/{}", endpoints.website, segment("uuid", uuid)?)))
+}
+
+/// Reads a [`video_request`] answer.
+pub fn parse_video(status: u16, body: &str) -> Result<ChannelVideo, Error> {
+    let v = http::json(status, body)?;
+    let uuid = string(&v, "uuid").filter(|s| !s.is_empty()).ok_or_else(|| Error::shape("no `uuid`"))?;
+    let ls = get(&v, "livestream");
+    let channel = ls.and_then(|l| get(l, "channel"));
+    let user = channel.and_then(|c| get(c, "user"));
+    Ok(ChannelVideo {
+        uuid,
+        livestream_id: uint(&v, "live_stream_id"),
+        title: ls.and_then(|l| string(l, "session_title")).filter(|s| !s.is_empty()),
+        source: string(&v, "source").filter(|s| !s.is_empty()),
+        started_at: ls.and_then(|l| string(l, "start_time")).filter(|s| !s.is_empty()),
+        duration_ms: ls.and_then(|l| uint(l, "duration")),
+        views: uint(&v, "views"),
+        category: ls
+            .and_then(|l| array(l, "categories").first())
+            .and_then(|c| string(c, "name"))
+            .filter(|s| !s.is_empty()),
+        language: ls.and_then(|l| string(l, "language")).filter(|s| !s.is_empty()),
+        channel_slug: channel.and_then(|c| string(c, "slug")).filter(|s| !s.is_empty()),
+        channel_name: user.and_then(|u| string(u, "username")).filter(|s| !s.is_empty()),
+        profile_picture: user
+            .and_then(|u| string(u, "profilepic").or_else(|| string(u, "profile_pic")))
+            .filter(|s| !s.is_empty()),
+    })
+}
+
 /// Reads a [`followed_request`] answer.
 pub fn parse_followed(status: u16, body: &str) -> Result<Followed, Error> {
     let v = http::json(status, body)?;

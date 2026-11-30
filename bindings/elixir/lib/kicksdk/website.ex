@@ -245,6 +245,26 @@ defmodule Kicksdk.Website do
   def parse_channel_links(status, body),
     do: Kicksdk.call("website.parse_channel_links", %{status: status, body: body})
 
+  @doc "A channel's past broadcasts (`GET /api/v2/channels/<slug>/videos`, no session)."
+  @spec channel_videos_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def channel_videos_request(slug, endpoints \\ nil),
+    do: Kicksdk.call_request("website.channel_videos_request", %{slug: slug}, endpoints)
+
+  @doc "Reads a channel videos answer."
+  @spec parse_channel_videos(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_channel_videos(status, body),
+    do: Kicksdk.call("website.parse_channel_videos", %{status: status, body: body})
+
+  @doc "One past broadcast by uuid (`GET /api/v1/video/<uuid>`, no session)."
+  @spec video_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def video_request(uuid, endpoints \\ nil),
+    do: Kicksdk.call_request("website.video_request", %{uuid: uuid}, endpoints)
+
+  @doc "Reads a video answer."
+  @spec parse_video(integer(), binary()) :: Kicksdk.result(map())
+  def parse_video(status, body),
+    do: Kicksdk.call("website.parse_video", %{status: status, body: body})
+
   @doc "The featured live channels signed-out visitors see (no session)."
   @spec featured_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
   def featured_request(language \\ "en", endpoints \\ nil),

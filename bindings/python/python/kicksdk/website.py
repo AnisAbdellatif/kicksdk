@@ -162,6 +162,22 @@ def parse_channel_links(status: int, body: str) -> list[dict]:
     return _call("website.parse_channel_links", status=status, body=body)
 
 
+def channel_videos_request(slug: str, endpoints: E = None) -> Request:
+    return _request("website.channel_videos_request", slug=slug, endpoints=endpoints)
+
+
+def parse_channel_videos(status: int, body: str) -> list[dict]:
+    return _call("website.parse_channel_videos", status=status, body=body)
+
+
+def video_request(uuid: str, endpoints: E = None) -> Request:
+    return _request("website.video_request", uuid=uuid, endpoints=endpoints)
+
+
+def parse_video(status: int, body: str) -> dict:
+    return _call("website.parse_video", status=status, body=body)
+
+
 def featured_request(language: str = "en", endpoints: E = None) -> Request:
     return _request("website.featured_request", language=language, endpoints=endpoints)
 

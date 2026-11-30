@@ -532,6 +532,40 @@ Future<List<Json>> fetchChannelLinks(
   }
 }
 
+/// Fetches a channel's past broadcasts (no session):
+/// `[{uuid, livestream_id, title, source, started_at, duration_ms, views, category, language}]`.
+Future<List<Json>> fetchChannelVideos(
+  String slug, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(client, Website.channelVideosRequest(slug, endpoints: endpoints), timeout);
+    return Website.parseChannelVideos(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
+/// Fetches one past broadcast by uuid (no session): the same fields plus `channel_slug`, `channel_name`,
+/// `profile_picture`.
+Future<Json> fetchVideo(
+  String uuid, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(client, Website.videoRequest(uuid, endpoints: endpoints), timeout);
+    return Website.parseVideo(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
 /// Fetches the live channels kick.com's sidebar shows: the personal recommendations for [session], or the featured
 /// ones signed out (no [session]). `[{channel_id, slug, username, profile_picture, live, viewers, title, category,
 /// thumbnail}]`. A [session] Kick refuses throws [KickException] (401/403).

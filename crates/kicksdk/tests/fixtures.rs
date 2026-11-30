@@ -241,6 +241,58 @@ fn channel_socials_and_links_are_read() {
 }
 
 #[test]
+fn channel_videos_are_read() {
+    let req = website::channel_videos_request(&kicksdk::http::Endpoints::default(), "abc").unwrap();
+    assert_eq!(req.url, "https://kick.com/api/v2/channels/abc/videos");
+    let vreq = website::video_request(&kicksdk::http::Endpoints::default(), "u-1").unwrap();
+    assert_eq!(vreq.url, "https://kick.com/api/v1/video/u-1");
+
+    let files = named("website", "channel-videos.json");
+    assert_eq!(files.len(), 1);
+    let (status, body) = response(&files[0]);
+    let videos = website::parse_channel_videos(status, &body).unwrap();
+    assert_eq!(videos.len(), 3);
+    assert_eq!(videos[0].uuid, "00000000-0000-4000-8000-000000000001");
+    assert_eq!(videos[0].duration_ms, Some(35443000));
+    assert_eq!(videos[0].started_at.as_deref(), Some("2026-11-28 21:54:07"));
+    assert!(videos[0].source.is_some());
+    assert!(videos[0].category.is_some());
+    assert!(videos[0].channel_slug.is_none());
+
+    let missing = named("website", "channel-videos-missing");
+    assert_eq!(missing.len(), 1);
+    let (status, body) = response(&missing[0]);
+    assert!(matches!(
+        website::parse_channel_videos(status, &body),
+        Err(kicksdk::http::Error::Status { status: 404, .. })
+    ));
+
+    let inline = r#"[{"id":1},{"id":2,"video":{"uuid":"u"}}]"#;
+    let items = website::parse_channel_videos(200, inline).unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].uuid, "u");
+
+    let video_files = named("website", "0018-video");
+    assert_eq!(video_files.len(), 1);
+    let (status, body) = response(&video_files[0]);
+    let video = website::parse_video(status, &body).unwrap();
+    assert_eq!(video.uuid, "00000000-0000-4000-8000-000000000001");
+    assert_eq!(video.channel_slug.as_deref(), Some("user0001"));
+    assert_eq!(video.channel_name.as_deref(), Some("user0001"));
+    assert!(video.profile_picture.is_some());
+    assert_eq!(video.started_at.as_deref(), Some("2026-11-28T21:54:07+00:00"));
+    assert_eq!(video.duration_ms, Some(35443000));
+    assert_eq!(video.views, Some(36431));
+
+    let v_missing = named("website", "video-missing");
+    assert_eq!(v_missing.len(), 1);
+    let (status, body) = response(&v_missing[0]);
+    assert!(matches!(website::parse_video(status, &body), Err(kicksdk::http::Error::Status { status: 404, .. })));
+
+    assert!(matches!(website::parse_video(200, "{}"), Err(kicksdk::http::Error::Shape(_))));
+}
+
+#[test]
 fn emote_sets_are_read() {
     let files = named("website", "emotes");
     assert!(!files.is_empty());
