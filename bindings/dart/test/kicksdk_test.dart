@@ -155,6 +155,36 @@ void main() {
     expect(() => Website.parseVideo(vms, vmb), throwsA(isA<KickException>()));
   });
 
+  test('website channel points rewards, balance and redeem', () {
+    expect(Website.rewardsRequest('abc').url.toString(), 'https://kick.com/api/v2/channels/abc/rewards');
+    final (rs, rb) = response(files('website', 'rewards.json').single);
+    final rewards = Website.parseRewards(rs, rb);
+    expect(rewards.length, 3);
+    expect(rewards[0]['id'], '01JX00000000000000000000A1');
+    expect(rewards[0]['prompt'], isNull);
+    expect(rewards[1]['prompt'], 'str-9');
+    expect(rewards[2]['description'], isNull);
+
+    final pointsReq = Website.pointsRequest('sess', 'abc');
+    expect(pointsReq.url.toString(), 'https://kick.com/api/v2/channels/abc/points');
+    expect(pointsReq.headers, contains(('authorization', 'Bearer sess')));
+    expect(pointsReq.headers, contains(('x-app-platform', 'web')));
+    expect(Website.parsePoints(200, '{"data":{"points":1234}}'), 1234);
+
+    final red1 = Website.redeemRequest('sess', 'abc', '01JX', 't1');
+    expect(red1.url.toString(), 'https://kick.com/api/v2/channels/abc/rewards/01JX/redeem');
+    expect(red1.headers, contains(('authorization', 'Bearer sess')));
+    final red1Body = jsonDecode(red1.body!) as Map<String, dynamic>;
+    expect(red1Body['transaction_id'], 't1');
+    expect(red1Body.containsKey('message'), isFalse);
+
+    final red2 = Website.redeemRequest('sess', 'abc', '01JX', 't1', message: 'hello');
+    final red2Body = jsonDecode(red2.body!) as Map<String, dynamic>;
+    expect(red2Body['message'], 'hello');
+
+    expect(Realtime.pointsChannel(7), 'private-channelpoints-7');
+  });
+
   test('website recommendations parse', () {
     final (ss, sb) = response(files('website', 'recommended-sidebar').single);
     final live = Website.parseSidebar(ss, sb);

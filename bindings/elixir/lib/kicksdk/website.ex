@@ -265,6 +265,49 @@ defmodule Kicksdk.Website do
   def parse_video(status, body),
     do: Kicksdk.call("website.parse_video", %{status: status, body: body})
 
+  @doc "A channel's channel-points rewards (`GET /api/v2/channels/<slug>/rewards`, no session)."
+  @spec rewards_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def rewards_request(slug, endpoints \\ nil),
+    do: Kicksdk.call_request("website.rewards_request", %{slug: slug}, endpoints)
+
+  @doc "Reads a rewards answer."
+  @spec parse_rewards(integer(), binary()) :: Kicksdk.result([map()])
+  def parse_rewards(status, body),
+    do: Kicksdk.call("website.parse_rewards", %{status: status, body: body})
+
+  @doc "The viewer's channel-points balance on a channel (needs a session)."
+  @spec points_request(String.t(), String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def points_request(session, channel_slug, endpoints \\ nil),
+    do: Kicksdk.call_request("website.points_request", %{session: session, channel_slug: channel_slug}, endpoints)
+
+  @doc "Reads a points answer."
+  @spec parse_points(integer(), binary()) :: Kicksdk.result(non_neg_integer())
+  def parse_points(status, body),
+    do: Kicksdk.call("website.parse_points", %{status: status, body: body})
+
+  @doc "Redeems a reward as the viewer."
+  @spec redeem_request(
+          String.t(),
+          String.t(),
+          String.t(),
+          String.t(),
+          String.t() | nil,
+          Kicksdk.endpoints()
+        ) :: Kicksdk.result(map())
+  def redeem_request(session, channel_slug, reward_id, transaction_id, message \\ nil, endpoints \\ nil),
+    do:
+      Kicksdk.call_request(
+        "website.redeem_request",
+        %{
+          session: session,
+          channel_slug: channel_slug,
+          reward_id: reward_id,
+          transaction_id: transaction_id,
+          message: message
+        },
+        endpoints
+      )
+
   @doc "The featured live channels signed-out visitors see (no session)."
   @spec featured_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
   def featured_request(language \\ "en", endpoints \\ nil),

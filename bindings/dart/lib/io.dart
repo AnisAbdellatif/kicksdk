@@ -648,6 +648,67 @@ Future<Json> fetchVideo(
   }
 }
 
+/// Fetches a channel's channel-points rewards, enabled or not (no session).
+Future<List<Json>> fetchRewards(
+  String slug, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(client, Website.rewardsRequest(slug, endpoints: endpoints), timeout);
+    return Website.parseRewards(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
+/// Fetches the viewer's channel-points balance on a channel.
+Future<int> fetchPoints(
+  String session,
+  String channelSlug, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(
+      client,
+      Website.pointsRequest(session, channelSlug, endpoints: endpoints),
+      timeout,
+    );
+    return Website.parsePoints(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
+/// Redeems a reward as the viewer; throws [KickException] with Kick's reason when refused.
+Future<void> redeemReward(
+  String session,
+  String channelSlug,
+  String rewardId,
+  String transactionId, {
+  String? message,
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(
+      client,
+      Website.redeemRequest(session, channelSlug, rewardId, transactionId, message: message, endpoints: endpoints),
+      timeout,
+    );
+    Website.parseAction(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
 /// Fetches the live channels kick.com's sidebar shows: the personal recommendations for [session], or the featured
 /// ones signed out (no [session]). `[{channel_id, slug, username, profile_picture, live, viewers, title, category,
 /// thumbnail}]`. A [session] Kick refuses throws [KickException] (401/403).

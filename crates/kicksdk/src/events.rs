@@ -42,6 +42,8 @@ pub mod names {
     pub const REWARD_REDEEMED: &str = "RewardRedeemedEvent";
     /// The same, prefixed, in case Kick ever sends it that way.
     pub const REWARD_REDEEMED_PREFIXED: &str = r"App\Events\RewardRedeemedEvent";
+    /// The viewer's balance on a channel changed. No prefix, on `private-channelpoints-<user id>`.
+    pub const POINTS_UPDATED: &str = "PointsUpdated";
     /// A host (Kick's raid) arriving, on the receiving chatroom's `.v2` feed.
     pub const STREAM_HOST: &str = r"App\Events\StreamHostEvent";
     /// The same host in another shape, on `chatrooms.<id>`. Mapping both
@@ -286,6 +288,17 @@ pub enum KickEvent {
         /// What they typed, for rewards that ask.
         input: Option<String>,
     },
+    /// The signed-in viewer's channel-points balance changed.
+    PointsUpdated {
+        /// Which channel.
+        channel_id: Option<ChannelId>,
+        /// `REDEEMED` when spent; anything else is points earned.
+        reason: Option<String>,
+        /// The new balance.
+        balance: Option<u64>,
+        /// The amount earned (Kick's page reads it only when not `REDEEMED`).
+        points: Option<i64>,
+    },
     /// A host arriving here.
     Host {
         /// The hosting channel, by username only: no id, no slug, and its case
@@ -371,6 +384,12 @@ pub fn parse(name: &str, data: &Value) -> KickEvent {
                 input: string(&d, "user_input").or_else(|| string(&d, "input")).or_else(|| string(&d, "message")),
             })
         }
+        POINTS_UPDATED => Some(KickEvent::PointsUpdated {
+            channel_id: uint(&d, "channel_id").map(ChannelId),
+            reason: string(&d, "reason"),
+            balance: uint(&d, "balance"),
+            points: int(&d, "points"),
+        }),
         STREAM_HOST => Some(KickEvent::Host {
             host_username: string(&d, "host_username"),
             viewers: int(&d, "number_viewers"),
@@ -528,5 +547,18 @@ mod tests {
         let KickEvent::ChatMessage(m) = parse(names::CHAT_MESSAGE, &data) else { panic!() };
         assert_eq!(m.sender.badges_v2.len(), 1);
         assert_eq!(m.sender.badges_v2[0].level, Some(3));
+    }
+
+    #[test]
+    fn points_updated_parses() {
+        let data = json!({"channel_id": 5, "reason": "REDEEMED", "balance": 100, "points": -50});
+        let KickEvent::PointsUpdated { channel_id, reason, balance, points } = parse(names::POINTS_UPDATED, &data)
+        else {
+            panic!()
+        };
+        assert_eq!(channel_id, Some(ChannelId(5)));
+        assert_eq!(reason.as_deref(), Some("REDEEMED"));
+        assert_eq!(balance, Some(100));
+        assert_eq!(points, Some(-50));
     }
 }

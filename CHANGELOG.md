@@ -4,6 +4,9 @@
 - `website::channel_videos_request` / `website::parse_channel_videos` (`GET /api/v2/channels/<slug>/videos`, no session) and `website::video_request` / `website::parse_video` (`GET /api/v1/video/<uuid>`, no session): `ChannelVideo` {`uuid`, `livestream_id`, `title`, `source`, `started_at`, `duration_ms`, `views`, `category`, `language`, `channel_slug`, `channel_name`, `profile_picture`}; `thumbnail` is not read (the channel's preview in a list, a 300-second signed URL alone). `fetchChannelVideos` and `fetchVideo` helpers in Dart (io). Recorded 2026-11-30.
 - Website: Daily Rewards — `challenges_request`/`claim_challenge_request` and their parsers; Dart `fetchChallenges`, `claimChallenge`. Unrecorded endpoints.
 - Website: the viewer's global level and daily-reward streak (`level_request`/`parse_level`, `streak_request`/`parse_streak`; Dart `fetchLevel`/`fetchStreak`).
+- `website::rewards_request` and `website::parse_rewards` (`GET /api/v2/channels/<slug>/rewards`, no session: `Reward` {`id`, `title`, `description`, `cost`, `background_color`, `is_enabled`, `is_paused`, `is_user_input_required`, `prompt`}), `website::points_request` and `website::parse_points` (`GET /api/v2/channels/<slug>/points`, session required: viewer balance) and `website::redeem_request` (`POST /api/v2/channels/<slug>/rewards/<id>/redeem`, session required, with `transaction_id` and optional `message`, answer read with `parse_action`). `fetchRewards`, `fetchPoints`, `redeemReward` in Dart (io). Bound in every language. Rewards recorded 2026-11-30; points and redeem read from Kick's web bundle.
+### Realtime
+- `KickEvent::PointsUpdated` and `realtime::points_channel` (`private-channelpoints-<user id>` feed): realtime channel points balance update event.
 
 ## 0.4.0-beta.5
 ### Dart

@@ -19,6 +19,11 @@ def chat_channels(chatroom_id: int, channel_id: Optional[int] = None) -> list[st
     return _call("realtime.chat_channels", chatroom_id=chatroom_id, channel_id=channel_id)
 
 
+def points_channel(user_id: int) -> str:
+    """The private feed carrying PointsUpdated for one signed-in viewer."""
+    return _call("realtime.points_channel", user_id=user_id)
+
+
 def chat_connection_request(
     channel_id: int, client_id: str, endpoints: Optional[Mapping[str, str]] = None
 ) -> Request:

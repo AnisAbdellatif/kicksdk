@@ -74,6 +74,9 @@ abstract final class Realtime {
       (native.call('realtime.chat_channels', {'chatroom_id': chatroomId, 'channel_id': channelId}) as List)
           .cast<String>();
 
+  /// The private feed carrying PointsUpdated for one signed-in viewer.
+  static String pointsChannel(int userId) => native.call('realtime.points_channel', {'user_id': userId}) as String;
+
   static KickRequest chatConnectionRequest(int channelId, String clientId, {Map<String, String>? endpoints}) =>
       _req('realtime.chat_connection_request', {'channel_id': channelId, 'client_id': clientId}, endpoints);
 
@@ -834,6 +837,36 @@ abstract final class Website {
   static KickRequest videoRequest(String uuid, {Map<String, String>? endpoints}) =>
       _req('website.video_request', {'uuid': uuid}, endpoints);
   static Json parseVideo(int status, String body) => _parse('website.parse_video', status, body);
+
+  /// A channel's channel-points rewards (`GET /api/v2/channels/<slug>/rewards`, no session), enabled or not:
+  /// `[{id, title, description, cost, background_color, is_enabled, is_paused, is_user_input_required, prompt}]`,
+  /// empty text as null.
+  static KickRequest rewardsRequest(String slug, {Map<String, String>? endpoints}) =>
+      _req('website.rewards_request', {'slug': slug}, endpoints);
+  static List<Json> parseRewards(int status, String body) =>
+      _parse<List>('website.parse_rewards', status, body).cast<Json>();
+
+  /// The viewer's channel-points balance on a channel (needs a session). Unrecorded (KICK.md §5.5).
+  static KickRequest pointsRequest(String session, String channelSlug, {Map<String, String>? endpoints}) =>
+      _req('website.points_request', {'session': session, 'channel_slug': channelSlug}, endpoints);
+  static int parsePoints(int status, String body) => _parse('website.parse_points', status, body);
+
+  /// Redeems a reward as the viewer. [transactionId]: one id per redeem attempt, reused when retrying it.
+  /// [message] is required (1 to 500 characters) when the reward asks for input. Read the answer with [parseAction].
+  static KickRequest redeemRequest(
+    String session,
+    String channelSlug,
+    String rewardId,
+    String transactionId, {
+    String? message,
+    Map<String, String>? endpoints,
+  }) => _req('website.redeem_request', {
+    'session': session,
+    'channel_slug': channelSlug,
+    'reward_id': rewardId,
+    'transaction_id': transactionId,
+    'message': message,
+  }, endpoints);
 
   /// The featured live channels signed-out visitors see (no session); same fields as [parseSidebar].
   static KickRequest featuredRequest({String language = 'en', Map<String, String>? endpoints}) =>

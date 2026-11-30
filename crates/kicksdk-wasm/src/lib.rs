@@ -662,6 +662,13 @@ pub fn chat_channels(chatroom_id: Id, channel_id: Option<Id>) -> Result<Vec<Stri
     Ok(realtime::chat_channels(chatroom, channel))
 }
 
+/// The private feed carrying PointsUpdated for one signed-in viewer.
+#[wasm_bindgen(js_name = pointsChannel)]
+pub fn points_channel(user_id: Id) -> Result<String, JsValue> {
+    let user = UserId(id("userId", &user_id)?);
+    Ok(realtime::points_channel(user))
+}
+
 /// Where a channel's chat is served.
 #[wasm_bindgen(js_name = chatConnectionRequest)]
 pub fn chat_connection_request(
@@ -1219,6 +1226,50 @@ pub fn video_request(uuid: &str, endpoints: Option<EndpointsArg>) -> Result<JsVa
 #[wasm_bindgen(js_name = parseVideo)]
 pub fn parse_video(status: Num, body: &str) -> Result<JsValue, JsValue> {
     result(website::parse_video(http_status(&status)?, body))
+}
+
+/// A channel's channel-points rewards (no session).
+#[wasm_bindgen(js_name = rewardsRequest, unchecked_return_type = "HttpRequest")]
+pub fn rewards_request(slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::rewards_request(&to_endpoints(endpoints)?, slug))
+}
+
+/// Reads a rewards answer.
+#[wasm_bindgen(js_name = parseRewards)]
+pub fn parse_rewards(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_rewards(http_status(&status)?, body))
+}
+
+/// The viewer's channel-points balance on a channel (needs a session).
+#[wasm_bindgen(js_name = pointsRequest, unchecked_return_type = "HttpRequest")]
+pub fn points_request(session: &str, channel_slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::points_request(&to_endpoints(endpoints)?, session, channel_slug))
+}
+
+/// Reads a points answer.
+#[wasm_bindgen(js_name = parsePoints)]
+pub fn parse_points(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_points(http_status(&status)?, body))
+}
+
+/// Redeems a reward as the viewer.
+#[wasm_bindgen(js_name = redeemRequest, unchecked_return_type = "HttpRequest")]
+pub fn redeem_request(
+    session: &str,
+    channel_slug: &str,
+    reward_id: &str,
+    transaction_id: &str,
+    message: Option<String>,
+    endpoints: Option<EndpointsArg>,
+) -> Result<JsValue, JsValue> {
+    result(website::redeem_request(
+        &to_endpoints(endpoints)?,
+        session,
+        channel_slug,
+        reward_id,
+        transaction_id,
+        message.as_deref(),
+    ))
 }
 
 /// The featured live channels kick.com shows signed-out visitors; needs no session.

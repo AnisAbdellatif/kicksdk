@@ -238,6 +238,19 @@ fn channel_socials_and_links_are_read() {
     let body = r#"[{"id":1,"order":2},{"id":2,"order":1},{"id":3,"order":1}]"#;
     let ids: Vec<u64> = website::parse_channel_links(200, body).unwrap().iter().map(|l| l.id).collect();
     assert_eq!(ids, [2, 3, 1]);
+
+    let files = named("website", "rewards.json");
+    assert_eq!(files.len(), 1);
+    let (status, body) = response(&files[0]);
+    let rewards = website::parse_rewards(status, &body).unwrap();
+    assert_eq!(rewards.len(), 3);
+    assert_eq!(rewards[0].id, "01JX00000000000000000000A1");
+    assert_eq!(rewards[0].title, "str-1");
+    assert_eq!(rewards[0].cost, 40000);
+    assert_eq!(rewards[0].description.as_deref(), Some("str-2"));
+    assert_eq!(rewards[0].prompt, None);
+    assert_eq!(rewards[1].prompt.as_deref(), Some("str-9"));
+    assert_eq!(rewards[2].description, None);
 }
 
 #[test]
