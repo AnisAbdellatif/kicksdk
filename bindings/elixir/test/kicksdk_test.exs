@@ -163,6 +163,41 @@ defmodule KicksdkTest do
     [path] = files("website", "recommendations-unauthorized")
     {status, body} = response(path)
     assert {:error, {:status, 403, _}} = Website.parse_sidebar(status, body)
+
+    assert {:ok, req} = Website.level_request("sess")
+    assert req["url"] == "https://web.kick.com/api/v1/gamification/user/level"
+    assert {"authorization", "Bearer sess"} in req["headers"]
+
+    assert {:ok, req} = Website.streak_request("sess")
+    assert req["url"] == "https://web.kick.com/api/v1/gamification/streak?window_size=7"
+    assert {"authorization", "Bearer sess"} in req["headers"]
+
+    assert {:error, {:invalid, _}} = Website.streak_request("sess", 0)
+    assert {:error, {:invalid, _}} = Website.streak_request("sess", 32)
+
+    assert {:ok, level} =
+             Website.parse_level(
+               200,
+               ~s({"data": {"level": 49, "progress_xp": 830, "xp_to_next_level": 170, "badge": {"image_url": "img"}}})
+             )
+
+    assert level["level"] == 49
+    assert level["progress_xp"] == 830
+    assert level["xp_to_next_level"] == 170
+    assert level["badge_image"] == "img"
+
+    assert {:error, {:status, 403, _}} = Website.parse_level(403, ~s({"data":{"type":"Forbidden"}}))
+
+    assert {:ok, streak} =
+             Website.parse_streak(
+               200,
+               ~s({"data": {"current_streak": 3, "window": {"cells": [{"streak_number": 1, "status": "claimed"}]}, "recharge": {"balance": 1, "unavailable_reason": null}}})
+             )
+
+    assert streak["current_streak"] == 3
+    assert streak["recharges"] == 1
+    assert streak["can_recharge"] == true
+    assert length(streak["cells"]) == 1
   end
 
   test "website channels give the chatroom and followers" do

@@ -227,12 +227,20 @@ def parse_challenge_claim(status: int, body: str) -> dict:
     return _call("website.parse_challenge_claim", status=status, body=body)
 
 
-def user_level_request(session: str, endpoints: E = None) -> Request:
-    return _request("website.user_level_request", session=session, endpoints=endpoints)
+def level_request(session: str, endpoints: E = None) -> Request:
+    return _request("website.level_request", session=session, endpoints=endpoints)
 
 
-def parse_user_level(status: int, body: str) -> dict:
-    return _call("website.parse_user_level", status=status, body=body)
+def parse_level(status: int, body: str) -> dict:
+    return _call("website.parse_level", status=status, body=body)
+
+
+def streak_request(session: str, window_size: int = 7, endpoints: E = None) -> Request:
+    return _request("website.streak_request", session=session, window_size=window_size, endpoints=endpoints)
+
+
+def parse_streak(status: int, body: str) -> dict:
+    return _call("website.parse_streak", status=status, body=body)
 
 
 def search_request(query: str, endpoints: E = None) -> Request:

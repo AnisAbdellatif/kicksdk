@@ -761,6 +761,91 @@ fn shown_viewers(stream: &Value) -> Option<u64> {
     uint(stream, "viewer_count")
 }
 
+/// The viewer's global level (`GET web.kick.com/api/v1/gamification/user/level`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct UserLevel {
+    /// The viewer's level.
+    pub level: u64,
+    /// Progress XP within the current level.
+    pub progress_xp: u64,
+    /// XP remaining to reach the next level.
+    pub xp_to_next_level: u64,
+    /// The level badge: `badge.animated_image_url`, else `badge.image_url`.
+    pub badge_image: Option<String>,
+}
+
+/// Requests the viewer's global level (`GET web.kick.com/api/v1/gamification/user/level`).
+/// Needs a session: no session answers 403.
+pub fn level_request(endpoints: &Endpoints, session: &str) -> Result<Request, Error> {
+    acting(Request::new(Method::Get, web_v1(endpoints, "gamification/user/level")), session)
+}
+
+/// Reads a [`level_request`] answer.
+pub fn parse_level(status: u16, body: &str) -> Result<UserLevel, Error> {
+    let v = http::json(status, body)?;
+    let data = get(&v, "data").filter(|d| d.is_object()).ok_or_else(|| Error::shape("no `data` object"))?;
+    let level = uint(data, "level").ok_or_else(|| Error::shape("no `data.level`"))?;
+    let progress_xp = uint(data, "progress_xp").unwrap_or(0);
+    let xp_to_next_level = uint(data, "xp_to_next_level").unwrap_or(0);
+    let badge = get(data, "badge");
+    let badge_image = badge.and_then(|b| string(b, "animated_image_url").or_else(|| string(b, "image_url")));
+    Ok(UserLevel { level, progress_xp, xp_to_next_level, badge_image })
+}
+
+/// One day of a streak window.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct StreakCell {
+    /// The streak day number.
+    pub streak_number: u64,
+    /// `claimed`, `recharged`, `pending`, `future`, or whatever Kick sends.
+    pub status: String,
+}
+
+/// The viewer's daily-reward streak (`GET web.kick.com/api/v1/gamification/streak?window_size=N`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct Streak {
+    /// The viewer's current streak count.
+    pub current_streak: u64,
+    /// `data.window.cells` as Kick sent them (cells missing `streak_number` or `status` are skipped), no padding.
+    pub cells: Vec<StreakCell>,
+    /// `recharge.balance`, 0 when absent.
+    pub recharges: u64,
+    /// `recharge.unavailable_reason` is null (present and null) and `recharges > 0`.
+    pub can_recharge: bool,
+}
+
+/// Requests the viewer's daily-reward streak (`GET web.kick.com/api/v1/gamification/streak?window_size=N`).
+/// Needs a session: no session answers 403. `window_size` is 1 to 31.
+pub fn streak_request(endpoints: &Endpoints, session: &str, window_size: u32) -> Result<Request, Error> {
+    if !(1..=31).contains(&window_size) {
+        return Err(Error::Invalid(format!("window size {window_size}; 1 to 31")));
+    }
+    let url = web_v1(endpoints, &format!("gamification/streak?window_size={window_size}"));
+    acting(Request::new(Method::Get, url), session)
+}
+
+/// Reads a [`streak_request`] answer.
+pub fn parse_streak(status: u16, body: &str) -> Result<Streak, Error> {
+    let v = http::json(status, body)?;
+    let data = get(&v, "data").filter(|d| d.is_object()).ok_or_else(|| Error::shape("no `data` object"))?;
+    let current_streak = uint(data, "current_streak").unwrap_or(0);
+    let cells = get(data, "window")
+        .map(|w| array(w, "cells"))
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|c| Some(StreakCell { streak_number: uint(c, "streak_number")?, status: string(c, "status")? }))
+        .collect();
+    let recharge = get(data, "recharge");
+    let recharges = recharge.and_then(|r| uint(r, "balance")).unwrap_or(0);
+    let unavailable_reason_is_null =
+        recharge.and_then(|r| r.get("unavailable_reason")).map(|v| v.is_null()).unwrap_or(false);
+    let can_recharge = unavailable_reason_is_null && recharges > 0;
+    Ok(Streak { current_streak, cells, recharges, can_recharge })
+}
+
 /// One emote, as [`parse_emotes`] returns it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[non_exhaustive]
@@ -1220,18 +1305,6 @@ pub struct ChallengeClaim {
     pub consolation: Option<Consolation>,
 }
 
-/// The viewer's gamification level and XP progress.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[non_exhaustive]
-pub struct UserLevel {
-    /// Current level.
-    pub level: u64,
-    /// Current XP progress toward the next level.
-    pub progress_xp: u64,
-    /// Total XP required to reach the next level.
-    pub xp_to_next_level: u64,
-}
-
 fn parse_reward_card(v: &Value) -> Option<RewardCard> {
     if !v.is_object() {
         return None;
@@ -1307,24 +1380,6 @@ pub fn parse_challenge_claim(status: u16, body: &str) -> Result<ChallengeClaim, 
         winner: get(root, "winner").and_then(parse_reward_card),
         consolation: get(root, "consolation").and_then(parse_consolation),
     })
-}
-
-/// The viewer's gamification level and XP progress (`GET /gamification/user/level`).
-///
-/// kick.com's private website API, reverse-engineered, not recorded yet.
-pub fn user_level_request(endpoints: &Endpoints, session: &str) -> Result<Request, Error> {
-    let url = format!("{}/gamification/user/level", web_api(endpoints));
-    acting(Request::new(Method::Get, url), session)
-}
-
-/// Reads a [`user_level_request`] answer.
-pub fn parse_user_level(status: u16, body: &str) -> Result<UserLevel, Error> {
-    let v = http::json(status, body)?;
-    let root = get(&v, "data").unwrap_or(&v);
-    let level = uint(root, "level").ok_or_else(|| Error::shape("no `level`"))?;
-    let progress_xp = uint(root, "progress_xp").unwrap_or(0);
-    let xp_to_next_level = uint(root, "xp_to_next_level").unwrap_or(0);
-    Ok(UserLevel { level, progress_xp, xp_to_next_level })
 }
 
 #[cfg(test)]
@@ -1542,7 +1597,7 @@ mod tests {
         assert!(claim_challenge_request(&e, "s", "").is_err());
         assert!(claim_challenge_request(&e, "s", "   ").is_err());
 
-        let r = user_level_request(&e, "s").unwrap();
+        let r = level_request(&e, "s").unwrap();
         assert_eq!(r.url, "https://web.kick.com/api/v1/gamification/user/level");
         assert_eq!(r.method, Method::Get);
         assert!(r.headers.contains(&("authorization".into(), "Bearer s".into())));
@@ -1660,11 +1715,79 @@ mod tests {
         );
 
         let body_level = r#"{"data":{"level":42,"progress_xp":120,"xp_to_next_level":80}}"#;
-        let ul = parse_user_level(200, body_level).unwrap();
-        assert_eq!(ul, UserLevel { level: 42, progress_xp: 120, xp_to_next_level: 80 });
+        let ul = parse_level(200, body_level).unwrap();
+        assert_eq!(ul, UserLevel { level: 42, progress_xp: 120, xp_to_next_level: 80, badge_image: None });
         let body_noxp = r#"{"data":{"level":10}}"#;
-        let ul2 = parse_user_level(200, body_noxp).unwrap();
-        assert_eq!(ul2, UserLevel { level: 10, progress_xp: 0, xp_to_next_level: 0 });
-        assert!(parse_user_level(200, r#"{"data":{}}"#).is_err());
+        let ul2 = parse_level(200, body_noxp).unwrap();
+        assert_eq!(ul2, UserLevel { level: 10, progress_xp: 0, xp_to_next_level: 0, badge_image: None });
+        assert!(parse_level(200, r#"{"data":{}}"#).is_err());
+    }
+
+    #[test]
+    fn gamification_level_and_streak() {
+        let e = Endpoints::default();
+        let r = level_request(&e, "s").unwrap();
+        assert_eq!(r.url, "https://web.kick.com/api/v1/gamification/user/level");
+        assert!(r.headers.contains(&("authorization".into(), "Bearer s".into())));
+        assert!(r.headers.contains(&("x-app-platform".into(), "web".into())));
+
+        let example_level = r#"{"data": {"level": 49, "progress_xp": 830, "xp_to_next_level": 170, "badge": {"image_url": "https://example.com/img.png", "animated_image_url": "https://example.com/anim.gif"}}}"#;
+        let l = parse_level(200, example_level).unwrap();
+        assert_eq!(
+            l,
+            UserLevel {
+                level: 49,
+                progress_xp: 830,
+                xp_to_next_level: 170,
+                badge_image: Some("https://example.com/anim.gif".into()),
+            }
+        );
+
+        let string_xp = r#"{"data": {"level": 49, "progress_xp": "830", "xp_to_next_level": "170"}}"#;
+        let l_str = parse_level(200, string_xp).unwrap();
+        assert_eq!(l_str.progress_xp, 830);
+        assert_eq!(l_str.xp_to_next_level, 170);
+        assert_eq!(l_str.badge_image, None);
+
+        let fallback_badge = r#"{"data": {"level": 1, "badge": {"image_url": "https://example.com/img.png"}}}"#;
+        let l_fallback = parse_level(200, fallback_badge).unwrap();
+        assert_eq!(l_fallback.badge_image, Some("https://example.com/img.png".into()));
+
+        assert!(parse_level(403, r#"{"data":{"type":"Forbidden"}}"#).is_err());
+        assert!(parse_level(200, r#"{"data":{}}"#).is_err());
+        assert!(parse_level(200, r#"{"data":null}"#).is_err());
+
+        let sr = streak_request(&e, "s", 7).unwrap();
+        assert_eq!(sr.url, "https://web.kick.com/api/v1/gamification/streak?window_size=7");
+        assert!(sr.headers.contains(&("authorization".into(), "Bearer s".into())));
+        assert!(sr.headers.contains(&("x-app-platform".into(), "web".into())));
+
+        assert!(streak_request(&e, "s", 0).is_err());
+        assert!(streak_request(&e, "s", 32).is_err());
+
+        let example_streak = r#"{"data": {"current_streak": 3, "window": {"cells": [{"streak_number": 1, "status": "claimed"}, {"streak_number": 2, "status": "claimed"}, {"streak_number": 3, "status": "claimed"}, {"streak_number": 4, "status": "pending"}, {"streak_number": 5, "status": "future"}]}, "recharge": {"balance": 1, "unavailable_reason": null, "gap": {"start": 4, "end": 5}, "top_percentage_after_recharge": 12}}}"#;
+        let s = parse_streak(200, example_streak).unwrap();
+        assert_eq!(s.current_streak, 3);
+        assert_eq!(s.recharges, 1);
+        assert!(s.can_recharge);
+        assert_eq!(s.cells.len(), 5);
+        assert_eq!(s.cells[0], StreakCell { streak_number: 1, status: "claimed".into() });
+        assert_eq!(s.cells[3], StreakCell { streak_number: 4, status: "pending".into() });
+
+        let no_gap = r#"{"data": {"current_streak": 3, "recharge": {"balance": 1, "unavailable_reason": "no_gap"}}}"#;
+        let s_no_gap = parse_streak(200, no_gap).unwrap();
+        assert_eq!(s_no_gap.recharges, 1);
+        assert!(!s_no_gap.can_recharge);
+
+        let balance_zero = r#"{"data": {"current_streak": 3, "recharge": {"balance": 0, "unavailable_reason": null}}}"#;
+        let s_bal_zero = parse_streak(200, balance_zero).unwrap();
+        assert_eq!(s_bal_zero.recharges, 0);
+        assert!(!s_bal_zero.can_recharge);
+
+        let missing_recharge = r#"{"data": {"current_streak": 3}}"#;
+        let s_no_rec = parse_streak(200, missing_recharge).unwrap();
+        assert_eq!(s_no_rec.recharges, 0);
+        assert!(!s_no_rec.can_recharge);
+        assert!(s_no_rec.cells.is_empty());
     }
 }

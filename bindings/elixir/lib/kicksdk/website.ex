@@ -331,15 +331,30 @@ defmodule Kicksdk.Website do
   def parse_challenge_claim(status, body),
     do: Kicksdk.call("website.parse_challenge_claim", %{status: status, body: body})
 
-  @doc "The viewer's gamification level and XP progress (needs a session)."
-  @spec user_level_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
-  def user_level_request(session, endpoints \\ nil),
-    do: Kicksdk.call_request("website.user_level_request", %{session: session}, endpoints)
+  @doc "The viewer's global level (needs a session)."
+  @spec level_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def level_request(session, endpoints \\ nil),
+    do: Kicksdk.call_request("website.level_request", %{session: session}, endpoints)
 
-  @doc "Reads a user level answer."
-  @spec parse_user_level(integer(), binary()) :: Kicksdk.result(map())
-  def parse_user_level(status, body),
-    do: Kicksdk.call("website.parse_user_level", %{status: status, body: body})
+  @doc "Reads a level answer."
+  @spec parse_level(integer(), binary()) :: Kicksdk.result(map())
+  def parse_level(status, body),
+    do: Kicksdk.call("website.parse_level", %{status: status, body: body})
+
+  @doc "The viewer's daily-reward streak (needs a session)."
+  @spec streak_request(String.t(), integer(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def streak_request(session, window_size \\ 7, endpoints \\ nil),
+    do:
+      Kicksdk.call_request(
+        "website.streak_request",
+        %{session: session, window_size: window_size},
+        endpoints
+      )
+
+  @doc "Reads a streak answer."
+  @spec parse_streak(integer(), binary()) :: Kicksdk.result(map())
+  def parse_streak(status, body),
+    do: Kicksdk.call("website.parse_streak", %{status: status, body: body})
 
   @doc "Reads a followed channels answer."
   @spec parse_followed(integer(), binary()) :: Kicksdk.result(map())

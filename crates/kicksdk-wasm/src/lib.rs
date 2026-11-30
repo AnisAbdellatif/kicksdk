@@ -345,6 +345,25 @@ export interface StreamViewers {
   viewers: number;
   show_view_count: boolean;
 }
+
+export interface UserLevel {
+  level: number;
+  progress_xp: number;
+  xp_to_next_level: number;
+  badge_image: string | null;
+}
+
+export interface StreakCell {
+  streak_number: number;
+  status: string;
+}
+
+export interface Streak {
+  current_streak: number;
+  cells: StreakCell[];
+  recharges: number;
+  can_recharge: boolean;
+}
 "#;
 
 #[wasm_bindgen]
@@ -1136,18 +1155,6 @@ pub fn parse_challenge_claim(status: Num, body: &str) -> Result<JsValue, JsValue
     result(website::parse_challenge_claim(http_status(&status)?, body))
 }
 
-/// The viewer's gamification level and XP progress.
-#[wasm_bindgen(js_name = userLevelRequest, unchecked_return_type = "HttpRequest")]
-pub fn user_level_request(session: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
-    result(website::user_level_request(&to_endpoints(endpoints)?, session))
-}
-
-/// Reads a user level answer.
-#[wasm_bindgen(js_name = parseUserLevel)]
-pub fn parse_user_level(status: Num, body: &str) -> Result<JsValue, JsValue> {
-    result(website::parse_user_level(http_status(&status)?, body))
-}
-
 /// The variants of an HLS master playlist (a live channel's `playback_url`), highest bandwidth first.
 #[wasm_bindgen(js_name = parseHlsMaster)]
 pub fn parse_hls_master(base: &str, playlist: &str) -> Result<JsValue, JsValue> {
@@ -1255,6 +1262,35 @@ pub fn similar_request(
 #[wasm_bindgen(js_name = parseSimilar)]
 pub fn parse_similar(status: Num, body: &str) -> Result<JsValue, JsValue> {
     result(website::parse_similar(http_status(&status)?, body))
+}
+
+/// The viewer's global level; needs a session.
+#[wasm_bindgen(js_name = levelRequest, unchecked_return_type = "HttpRequest")]
+pub fn level_request(session: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    result(website::level_request(&to_endpoints(endpoints)?, session))
+}
+
+/// Reads a level answer.
+#[wasm_bindgen(js_name = parseLevel, unchecked_return_type = "UserLevel")]
+pub fn parse_level(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_level(http_status(&status)?, body))
+}
+
+/// The viewer's daily-reward streak; needs a session.
+#[wasm_bindgen(js_name = streakRequest, unchecked_return_type = "HttpRequest")]
+pub fn streak_request(
+    session: &str,
+    window_size: Option<Num>,
+    endpoints: Option<EndpointsArg>,
+) -> Result<JsValue, JsValue> {
+    let window_size = opt_uint("windowSize", window_size, u32::MAX.into())?.unwrap_or(7) as u32;
+    result(website::streak_request(&to_endpoints(endpoints)?, session, window_size))
+}
+
+/// Reads a streak answer.
+#[wasm_bindgen(js_name = parseStreak, unchecked_return_type = "Streak")]
+pub fn parse_streak(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(website::parse_streak(http_status(&status)?, body))
 }
 
 /// Channel search by name; needs no session.

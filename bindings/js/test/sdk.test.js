@@ -228,3 +228,52 @@ test('website followedRequest and sessionRequest', () => {
   assert.equal(sdk.emotesRequest('abc').url, 'https://kick.com/emotes/abc');
   assert.throws(() => sdk.sessionRequest('sess', 'GET', '/api/../x'));
 });
+
+test('website gamification level and streak', () => {
+  assert.equal(
+    sdk.levelRequest('sess').url,
+    'https://web.kick.com/api/v1/gamification/user/level',
+  );
+  assert.equal(
+    sdk.streakRequest('sess', 7).url,
+    'https://web.kick.com/api/v1/gamification/streak?window_size=7',
+  );
+  assert.throws(() => sdk.streakRequest('sess', 0));
+  assert.throws(() => sdk.streakRequest('sess', 32));
+
+  const level = sdk.parseLevel(
+    200,
+    JSON.stringify({
+      data: {
+        level: 49,
+        progress_xp: 830,
+        xp_to_next_level: 170,
+        badge: { image_url: 'img' },
+      },
+    }),
+  );
+  assert.equal(level.level, 49);
+  assert.equal(level.progress_xp, 830);
+  assert.equal(level.xp_to_next_level, 170);
+  assert.equal(level.badge_image, 'img');
+
+  assert.throws(
+    () => sdk.parseLevel(403, '{"data":{"type":"Forbidden"}}'),
+    (e) => e.status === 403,
+  );
+
+  const streak = sdk.parseStreak(
+    200,
+    JSON.stringify({
+      data: {
+        current_streak: 3,
+        window: { cells: [{ streak_number: 1, status: 'claimed' }] },
+        recharge: { balance: 1, unavailable_reason: null },
+      },
+    }),
+  );
+  assert.equal(streak.current_streak, 3);
+  assert.equal(streak.recharges, 1);
+  assert.equal(streak.can_recharge, true);
+  assert.equal(streak.cells.length, 1);
+});
