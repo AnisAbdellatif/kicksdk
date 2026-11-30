@@ -211,10 +211,15 @@ jobs:
         shell: bash
         env:
           TOOL: ${{ matrix.cross && 'cross' || 'cargo' }}
-          # Apple: a relative install name, so an app can embed the dylib.
+          # Apple: a relative install name, so an app can embed the dylib, and
+          #   header room to change it again: Dart's native-assets bundling
+          #   rewrites the install name to the library's final path, and
+          #   install_name_tool refuses ("larger updated load commands do not
+          #   fit") when the link left no padding, which broke `dart run` and
+          #   `dart test` on macOS.
           # MSVC: the C runtime linked in (no VCRUNTIME140.dll needed).
           RUSTFLAGS: >-
-            ${{ contains(matrix.target, 'apple') && '-C link-arg=-Wl,-install_name,@rpath/libkicksdk_ffi.dylib' || '' }}
+            ${{ contains(matrix.target, 'apple') && '-C link-arg=-Wl,-install_name,@rpath/libkicksdk_ffi.dylib -C link-arg=-Wl,-headerpad_max_install_names' || '' }}
             ${{ contains(matrix.target, 'msvc') && '-C target-feature=+crt-static' || '' }}
         run: $TOOL build --release --locked -p kicksdk-ffi --target "$TARGET"
       - name: Build (Android)
@@ -244,7 +249,11 @@ jobs:
         run: scripts/check-glibc.sh "$GLIBC" "$LIB"
       - name: Install name
         if: contains(matrix.target, 'apple')
-        run: otool -D "$LIB" | tail -1 | grep -qx '@rpath/libkicksdk_ffi.dylib'
+        run: |
+          otool -D "$LIB" | tail -1 | grep -qx '@rpath/libkicksdk_ffi.dylib'
+          # What Dart's bundling does to it: a much longer name must still fit.
+          cp "$LIB" "$RUNNER_TEMP/probe.dylib"
+          install_name_tool -id "@rpath/$(printf 'x%.0s' {1..200})/libkicksdk_ffi.dylib" "$RUNNER_TEMP/probe.dylib"
       - name: No VC++ runtime import
         if: contains(matrix.target, 'msvc')
         shell: bash
