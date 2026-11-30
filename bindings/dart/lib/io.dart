@@ -500,6 +500,47 @@ Future<Json> fetchSessionUser(
   }
 }
 
+/// Fetches the viewer's global level (`{level, progress_xp, xp_to_next_level, badge_image}`).
+///
+/// Throws [KickException] with status 401/403 when the session is not signed in.
+Future<Json> fetchLevel(
+  String session, {
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(client, Website.levelRequest(session, endpoints: endpoints), timeout);
+    return Website.parseLevel(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
+/// Fetches the viewer's daily-reward streak (`{current_streak, cells: [{streak_number, status}], recharges, can_recharge}`).
+///
+/// Throws [KickException] with status 401/403 when the session is not signed in.
+Future<Json> fetchStreak(
+  String session, {
+  int windowSize = 7,
+  HttpClient? http,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  final client = http ?? HttpClient();
+  try {
+    final (status, body) = await _send(
+      client,
+      Website.streakRequest(session, windowSize: windowSize, endpoints: endpoints),
+      timeout,
+    );
+    return Website.parseStreak(status, body);
+  } finally {
+    if (http == null) client.close(force: true);
+  }
+}
+
 /// Fetches a channel's emote sets (no session): `[{id, name, emotes: [{id, name, channel_id, subscribers_only}]}]`.
 Future<List<Json>> fetchEmotes(
   String channelSlug, {

@@ -121,6 +121,41 @@ def test_recommendations() -> None:
         website.parse_sidebar(*response(p))
     assert e.value.status == 403
 
+    req = website.level_request("sess")
+    assert req.url == "https://web.kick.com/api/v1/gamification/user/level"
+    assert ("authorization", "Bearer sess") in req.headers
+
+    req = website.streak_request("sess", 7)
+    assert req.url == "https://web.kick.com/api/v1/gamification/streak?window_size=7"
+    assert ("authorization", "Bearer sess") in req.headers
+
+    with pytest.raises(KickError):
+        website.streak_request("sess", 0)
+    with pytest.raises(KickError):
+        website.streak_request("sess", 32)
+
+    level = website.parse_level(
+        200,
+        '{"data": {"level": 49, "progress_xp": 830, "xp_to_next_level": 170, "badge": {"image_url": "img"}}}',
+    )
+    assert level["level"] == 49
+    assert level["progress_xp"] == 830
+    assert level["xp_to_next_level"] == 170
+    assert level["badge_image"] == "img"
+
+    with pytest.raises(KickError) as e:
+        website.parse_level(403, '{"data":{"type":"Forbidden"}}')
+    assert e.value.status == 403
+
+    streak = website.parse_streak(
+        200,
+        '{"data": {"current_streak": 3, "window": {"cells": [{"streak_number": 1, "status": "claimed"}]}, "recharge": {"balance": 1, "unavailable_reason": null}}}',
+    )
+    assert streak["current_streak"] == 3
+    assert streak["recharges"] == 1
+    assert streak["can_recharge"] is True
+    assert len(streak["cells"]) == 1
+
 
 def test_webhook_signatures() -> None:
     d = FIXTURES / "signing"

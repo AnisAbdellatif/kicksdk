@@ -195,6 +195,22 @@ def parse_similar(status: int, body: str) -> list[dict]:
     return _call("website.parse_similar", status=status, body=body)
 
 
+def level_request(session: str, endpoints: E = None) -> Request:
+    return _request("website.level_request", session=session, endpoints=endpoints)
+
+
+def parse_level(status: int, body: str) -> dict:
+    return _call("website.parse_level", status=status, body=body)
+
+
+def streak_request(session: str, window_size: int = 7, endpoints: E = None) -> Request:
+    return _request("website.streak_request", session=session, window_size=window_size, endpoints=endpoints)
+
+
+def parse_streak(status: int, body: str) -> dict:
+    return _call("website.parse_streak", status=status, body=body)
+
+
 def search_request(query: str, endpoints: E = None) -> Request:
     return _request("website.search_request", query=query, endpoints=endpoints)
 

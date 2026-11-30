@@ -660,6 +660,20 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_similar(s, b))
         }
+        "website.level_request" => ok(website::level_request(&a.endpoints()?, a.str("session")?)),
+        "website.parse_level" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_level(s, b))
+        }
+        "website.streak_request" => ok(website::streak_request(
+            &a.endpoints()?,
+            a.str("session")?,
+            a.opt_u64("window_size")?.unwrap_or(7) as u32,
+        )),
+        "website.parse_streak" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_streak(s, b))
+        }
         "hls.parse_master" => ok(Ok(crate::hls::parse_master(a.str("base")?, a.str("playlist")?))),
         "hls.rewrite_prefetch" => ok(Ok(crate::hls::rewrite_prefetch(a.str("base")?, a.str("playlist")?))),
         "website.search_request" => ok(website::search_request(&a.endpoints()?, a.str("query")?)),
@@ -995,6 +1009,10 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_featured",
     "website.similar_request",
     "website.parse_similar",
+    "website.level_request",
+    "website.parse_level",
+    "website.streak_request",
+    "website.parse_streak",
     "website.emotes_request",
     "website.parse_emotes",
     "website.search_request",
@@ -1242,6 +1260,14 @@ mod tests {
         let r = call("website.sidebar_request", &json!({"session": "s", "lang_code": "fr"})).unwrap();
         assert_eq!(r["url"], "https://web.kick.com/api/v1/recommendations/livestreams/sidebar?lang_code=fr");
         assert!(call("website.sidebar_request", &json!({"session": "s", "lang_code": "a&b"})).is_err());
+        let r = call("website.level_request", &json!({"session": "s"})).unwrap();
+        assert_eq!(r["url"], "https://web.kick.com/api/v1/gamification/user/level");
+        let r = call("website.streak_request", &json!({"session": "s", "window_size": 7})).unwrap();
+        assert_eq!(r["url"], "https://web.kick.com/api/v1/gamification/streak?window_size=7");
+        let r = call("website.streak_request", &json!({"session": "s"})).unwrap();
+        assert_eq!(r["url"], "https://web.kick.com/api/v1/gamification/streak?window_size=7");
+        assert!(call("website.streak_request", &json!({"session": "s", "window_size": 0})).is_err());
+        assert!(call("website.streak_request", &json!({"session": "s", "window_size": 32})).is_err());
         assert!(call("website.similar_request", &json!({"session": "s", "channel_ids": []})).is_err());
         let r = call("website.current_viewers_request", &json!({"livestream_ids": [1, 2]})).unwrap();
         assert_eq!(r["url"], "https://kick.com/current-viewers?ids%5B%5D=1&ids%5B%5D=2");

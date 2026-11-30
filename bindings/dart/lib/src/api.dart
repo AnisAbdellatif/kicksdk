@@ -836,6 +836,22 @@ abstract final class Website {
   }, endpoints);
   static List<Json> parseSimilar(int status, String body) =>
       _parse<List>('website.parse_similar', status, body).cast<Json>();
+
+  /// The viewer's global level (`GET web.kick.com/api/v1/gamification/user/level`):
+  /// `{level, progress_xp, xp_to_next_level, badge_image}`.
+  static KickRequest levelRequest(String session, {Map<String, String>? endpoints}) =>
+      _req('website.level_request', {'session': session}, endpoints);
+
+  /// Reads a level answer.
+  static Json parseLevel(int status, String body) => _parse('website.parse_level', status, body);
+
+  /// The viewer's daily-reward streak (`GET web.kick.com/api/v1/gamification/streak?window_size=N`):
+  /// `{current_streak, cells: [{streak_number, status}], recharges, can_recharge}`.
+  static KickRequest streakRequest(String session, {int windowSize = 7, Map<String, String>? endpoints}) =>
+      _req('website.streak_request', {'session': session, 'window_size': windowSize}, endpoints);
+
+  /// Reads a streak answer.
+  static Json parseStreak(int status, String body) => _parse('website.parse_streak', status, body);
   static KickRequest searchRequest(String query, {Map<String, String>? endpoints}) =>
       _req('website.search_request', {'query': query}, endpoints);
   static List<Json> parseSearch(int status, String body) =>

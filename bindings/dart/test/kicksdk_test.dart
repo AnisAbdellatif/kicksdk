@@ -135,6 +135,42 @@ void main() {
     expect(() => Website.parseSidebar(us, ub), throwsA(isA<KickException>()));
   });
 
+  test('website gamification level and streak', () {
+    final lr = Website.levelRequest('sess');
+    expect(lr.url.toString(), 'https://web.kick.com/api/v1/gamification/user/level');
+    expect(lr.headers, contains(('authorization', 'Bearer sess')));
+
+    final sr = Website.streakRequest('sess', windowSize: 7);
+    expect(sr.url.toString(), 'https://web.kick.com/api/v1/gamification/streak?window_size=7');
+    expect(sr.headers, contains(('authorization', 'Bearer sess')));
+
+    expect(() => Website.streakRequest('sess', windowSize: 0), throwsA(isA<KickException>()));
+    expect(() => Website.streakRequest('sess', windowSize: 32), throwsA(isA<KickException>()));
+
+    final level = Website.parseLevel(
+      200,
+      '{"data": {"level": 49, "progress_xp": 830, "xp_to_next_level": 170, "badge": {"image_url": "img"}}}',
+    );
+    expect(level['level'], 49);
+    expect(level['progress_xp'], 830);
+    expect(level['xp_to_next_level'], 170);
+    expect(level['badge_image'], 'img');
+
+    expect(
+      () => Website.parseLevel(403, '{"data":{"type":"Forbidden"}}'),
+      throwsA(isA<KickException>().having((e) => e.status, 'status', 403)),
+    );
+
+    final streak = Website.parseStreak(
+      200,
+      '{"data": {"current_streak": 3, "window": {"cells": [{"streak_number": 1, "status": "claimed"}]}, "recharge": {"balance": 1, "unavailable_reason": null}}}',
+    );
+    expect(streak['current_streak'], 3);
+    expect(streak['recharges'], 1);
+    expect(streak['can_recharge'], isTrue);
+    expect((streak['cells'] as List).length, 1);
+  });
+
   test('website search parses', () {
     for (final f in files('website', 'search')) {
       final (s, b) = response(f);
