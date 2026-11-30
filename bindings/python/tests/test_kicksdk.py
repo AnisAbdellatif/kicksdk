@@ -103,6 +103,36 @@ def test_channel_socials_and_links() -> None:
     assert e.value.status == 404
 
 
+def test_channel_points() -> None:
+    assert website.rewards_request("abc").url == "https://kick.com/api/v2/channels/abc/rewards"
+    (p,) = files("website", "rewards.json")
+    rewards = website.parse_rewards(*response(p))
+    assert len(rewards) == 3
+    assert rewards[0]["id"] == "01JX00000000000000000000A1"
+    assert rewards[0]["cost"] == 40000
+    assert rewards[0]["prompt"] is None
+    assert rewards[1]["prompt"] == "str-9"
+    assert rewards[2]["description"] is None
+
+    p_req = website.points_request("sess", "abc")
+    assert p_req.url == "https://kick.com/api/v2/channels/abc/points"
+    assert dict(p_req.headers)["authorization"] == "Bearer sess"
+    assert dict(p_req.headers)["x-app-platform"] == "web"
+    assert website.parse_points(200, '{"data":{"points":1234}}') == 1234
+
+    red1 = website.redeem_request("sess", "abc", "01JX", "t1")
+    assert red1.url == "https://kick.com/api/v2/channels/abc/rewards/01JX/redeem"
+    import json
+    body1 = json.loads(red1.body)
+    assert body1["transaction_id"] == "t1" and "message" not in body1
+
+    red2 = website.redeem_request("sess", "abc", "01JX", "t1", message="hello")
+    body2 = json.loads(red2.body)
+    assert body2["message"] == "hello"
+
+    assert realtime.points_channel(7) == "private-channelpoints-7"
+
+
 def test_recommendations() -> None:
     (p,) = files("website", "recommended-sidebar")
     live = website.parse_sidebar(*response(p))

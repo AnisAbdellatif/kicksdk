@@ -546,6 +546,16 @@ request, and `DELETE api/v2/mobile-tokens/{token}`. Viewers keep pasting
 their `session_token` (§5.2); the user who signs out in the browser
 invalidates it.
 
+### 5.5 Channel points (website, 2026-11-30)
+
+| Request | Needs | Answer |
+|---|---|---|
+| `GET kick.com/api/v2/channels/<slug>/rewards` | None | A channel's rewards: `{"data": [Reward...], "message": "OK"}`. Each reward: `{id, title, cost, description, is_enabled, is_paused, is_user_input_required, prompt, background_color, should_redemptions_skip_request_queue}`. Empty text as `""`. *(recording)* |
+| `GET kick.com/api/v2/channels/<slug>/points` | Session | Viewer balance: `{"data": {"points": <int>}}`. 401 unauthenticated. *(web bundle)* |
+| `POST kick.com/api/v2/channels/<slug>/rewards/<id>/redeem` | Session | Redeem a reward. Body: `{"transaction_id": <ULID>, "message": <text>}` (`message` omitted when empty; 1 to 500 characters when `is_user_input_required`). 400 when Kick refuses (insufficient points, paused, etc.). `transaction_id` is made once per redeem attempt and reused on retry to avoid spending twice. Read answer with `parse_action`. *(web bundle)* |
+
+**Realtime feed:** Kick's frontend subscribes to `private-channelpoints-<user id>` and listens for `PointsUpdated` with `{channel_id, reason, balance, points}` (`reason == "REDEEMED"` when spent, otherwise points earned). Private: requires a signed-in realtime connection, which kicksdk does not fetch; unused by `connectChat`. *(web bundle)*
+
 ## 6. Realtime chat feed
 
 ### 6.1 Centrifugo (since October 2026)
@@ -750,6 +760,7 @@ and by BetterChat on the live feed:
 | `GiftedSubscriptionsEvent` (on `chatroom_<id>`; `App\Events\…` also accepted) | – | `gifter_username`, `gifted_usernames[]` |
 | `KicksGifted` (on `channel_<id>`) | – | `gift_transaction_id`, `message` (**beside** `gift`, not inside it; only the larger gifts carry one), `sender` {id, username, `username_color`, profile_picture}, `gift` {gift_id, name, amount, type, tier, character_limit, pinned_time}, `created_at` |
 | `RewardRedeemedEvent` (on `chatroom_<id>`) | – | Shape has varied: title as `reward_title` or `reward.title`, typed input as `user_input`; read both |
+| `PointsUpdated` (on `private-channelpoints-<user id>`) | – | `channel_id`, `reason` (`REDEEMED` when spent, otherwise points earned), `balance` (new balance), `points` (amount earned). Private feed; not subscribed by kicksdk |
 | `App\Events\StreamerIsLive` (on `channel.<id>`) | – | `livestream` {id, `session_title`, …} |
 | `App\Events\PollUpdateEvent` / `PollDeleteEvent` | – | `poll` {…, `remaining`, `result_display_duration`} |
 

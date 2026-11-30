@@ -859,6 +859,106 @@ pub fn parse_channel_links(status: u16, body: &str) -> Result<Vec<ChannelLink>, 
     Ok(links)
 }
 
+/// One channel-points reward, as [`parse_rewards`] returns it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct Reward {
+    /// Kick's id (a ULID).
+    pub id: String,
+    /// Its name.
+    pub title: String,
+    /// `None` when empty.
+    pub description: Option<String>,
+    /// In channel points.
+    pub cost: u64,
+    /// `#RRGGBB`; `None` when missing or empty.
+    pub background_color: Option<String>,
+    /// Off rewards are not offered to viewers.
+    pub is_enabled: bool,
+    /// Offered but not redeemable now.
+    pub is_paused: bool,
+    /// The viewer must type a message (1 to 500 characters) to redeem.
+    pub is_user_input_required: bool,
+    /// What to ask for; `None` when empty.
+    pub prompt: Option<String>,
+}
+
+/// A channel's channel-points rewards (`GET /api/v2/channels/<slug>/rewards`, no session), enabled or not. Recorded 2026-11-30.
+pub fn rewards_request(endpoints: &Endpoints, slug: &str) -> Result<Request, Error> {
+    Ok(Request::new(Method::Get, v2(endpoints, &format!("/channels/{}/rewards", segment("slug", slug)?))))
+}
+
+/// Reads a [`rewards_request`] answer.
+pub fn parse_rewards(status: u16, body: &str) -> Result<Vec<Reward>, Error> {
+    let v = http::json(status, body)?;
+    let items = get(&v, "data").and_then(Value::as_array).ok_or_else(|| Error::shape("no data array of rewards"))?;
+    let text = |l: &Value, key: &str| string(l, key).filter(|s| !s.is_empty());
+    Ok(items
+        .iter()
+        .filter_map(|r| {
+            Some(Reward {
+                id: string(r, "id")?,
+                title: string(r, "title")?,
+                description: text(r, "description"),
+                cost: uint(r, "cost")?,
+                background_color: text(r, "background_color"),
+                is_enabled: boolean(r, "is_enabled").unwrap_or(false),
+                is_paused: boolean(r, "is_paused").unwrap_or(false),
+                is_user_input_required: boolean(r, "is_user_input_required").unwrap_or(false),
+                prompt: text(r, "prompt"),
+            })
+        })
+        .collect())
+}
+
+/// The viewer's channel-points balance on a channel (`GET /api/v2/channels/<slug>/points`, needs a session).
+/// Shape from Kick's web bundle, not recorded.
+pub fn points_request(endpoints: &Endpoints, session: &str, slug: &str) -> Result<Request, Error> {
+    let url = v2(endpoints, &format!("/channels/{}/points", segment("slug", slug)?));
+    acting(Request::new(Method::Get, url), session)
+}
+
+/// Reads a [`points_request`] answer.
+pub fn parse_points(status: u16, body: &str) -> Result<u64, Error> {
+    let v = http::json(status, body)?;
+    get(&v, "data").and_then(|d| uint(d, "points")).ok_or_else(|| Error::shape("no data.points"))
+}
+
+/// Redeems a channel-points reward as the viewer (`POST /api/v2/channels/<slug>/rewards/<reward_id>/redeem`).
+///
+/// `transaction_id` is an id the caller makes once per redeem attempt and reuses when retrying
+/// the same attempt (Kick's page makes a ULID), so a retry after a lost answer does not spend
+/// twice (inferred from the page, unverified).
+///
+/// Read the answer with [`parse_action`]. A 400 is Kick refusing (not enough points, paused).
+/// Shape from Kick's web bundle, not recorded.
+pub fn redeem_request(
+    endpoints: &Endpoints,
+    session: &str,
+    slug: &str,
+    reward_id: &str,
+    transaction_id: &str,
+    message: Option<&str>,
+) -> Result<Request, Error> {
+    if transaction_id.trim().is_empty() || transaction_id.len() > 64 {
+        return Err(Error::Invalid("a transaction id is 1 to 64 characters".into()));
+    }
+    if message.is_some_and(|m| m.trim().is_empty() || m.chars().count() > 500) {
+        return Err(Error::Invalid("a reward message is 1 to 500 characters".into()));
+    }
+    let url = v2(
+        endpoints,
+        &format!("/channels/{}/rewards/{}/redeem", segment("slug", slug)?, segment("reward_id", reward_id)?),
+    );
+    let mut body = serde_json::Map::new();
+    body.insert("transaction_id".into(), Value::String(transaction_id.into()));
+    if let Some(m) = message {
+        body.insert("message".into(), Value::String(m.into()));
+    }
+    let req = acting(Request::new(Method::Post, url), session)?;
+    Ok(req.json(&Value::Object(body)))
+}
+
 /// Reads a [`followed_request`] answer.
 pub fn parse_followed(status: u16, body: &str) -> Result<Followed, Error> {
     let v = http::json(status, body)?;
@@ -1247,5 +1347,59 @@ mod tests {
         assert!(s.subscribers_only && !s.emotes_only);
         assert!(parse_chatroom_settings(200, r#"{"slow_mode":{"enabled":true}}"#).is_err());
         assert_eq!(parse_chatroom_settings(404, "{}").unwrap_err().status(), Some(404));
+    }
+
+    #[test]
+    fn channel_points_rewards_points_and_redeem() {
+        let e = Endpoints::default();
+        let r = rewards_request(&e, "abc").unwrap();
+        assert_eq!(r.url, "https://kick.com/api/v2/channels/abc/rewards");
+        assert!(rewards_request(&e, "..").is_err());
+
+        let body = r##"{"data":[
+            {"id":"01A","title":"Rew 1","cost":100,"description":"","is_enabled":true,"is_paused":false,"is_user_input_required":false,"prompt":"","background_color":"#fff"},
+            {"id":"01B","title":"Rew 2","cost":200,"description":"desc","is_enabled":false,"is_paused":true,"is_user_input_required":true,"prompt":"type","background_color":""}
+        ]}"##;
+        let rew = parse_rewards(200, body).unwrap();
+        assert_eq!(rew.len(), 2);
+        assert_eq!(rew[0].id, "01A");
+        assert_eq!(rew[0].description, None);
+        assert_eq!(rew[0].prompt, None);
+        assert_eq!(rew[0].background_color.as_deref(), Some("#fff"));
+        assert!(rew[0].is_enabled && !rew[0].is_paused && !rew[0].is_user_input_required);
+        assert_eq!(rew[1].id, "01B");
+        assert_eq!(rew[1].description.as_deref(), Some("desc"));
+        assert_eq!(rew[1].prompt.as_deref(), Some("type"));
+        assert_eq!(rew[1].background_color, None);
+        assert!(!rew[1].is_enabled && rew[1].is_paused && rew[1].is_user_input_required);
+
+        assert!(parse_rewards(200, r#"{"data":"not an array"}"#).is_err());
+
+        let p = points_request(&e, "sess", "abc").unwrap();
+        assert_eq!(p.url, "https://kick.com/api/v2/channels/abc/points");
+        assert!(p.headers.contains(&("authorization".into(), "Bearer sess".into())));
+        assert!(p.headers.contains(&("x-app-platform".into(), "web".into())));
+
+        assert_eq!(parse_points(200, r#"{"data":{"points":1234}}"#).unwrap(), 1234);
+        assert!(parse_points(200, r#"{"data":{}}"#).is_err());
+        assert_eq!(parse_points(401, r#"{"message":"Unauthenticated."}"#).unwrap_err().status(), Some(401));
+
+        let red1 = redeem_request(&e, "sess", "abc", "01A", "tx-1", None).unwrap();
+        assert_eq!(red1.url, "https://kick.com/api/v2/channels/abc/rewards/01A/redeem");
+        let body1: Value = serde_json::from_str(red1.body.as_deref().unwrap()).unwrap();
+        assert_eq!(body1["transaction_id"], "tx-1");
+        assert!(body1.get("message").is_none());
+
+        let red2 = redeem_request(&e, "sess", "abc", "01A", "tx-1", Some("hello")).unwrap();
+        let body2: Value = serde_json::from_str(red2.body.as_deref().unwrap()).unwrap();
+        assert_eq!(body2["message"], "hello");
+
+        assert!(redeem_request(&e, "sess", "abc", "01A", "", None).is_err());
+        assert!(redeem_request(&e, "sess", "abc", "01A", "   ", None).is_err());
+        assert!(redeem_request(&e, "sess", "abc", "01A", &"a".repeat(65), None).is_err());
+        assert!(redeem_request(&e, "sess", "abc", "01A", "tx-1", Some("")).is_err());
+        assert!(redeem_request(&e, "sess", "abc", "01A", "tx-1", Some("   ")).is_err());
+        assert!(redeem_request(&e, "sess", "abc", "01A", "tx-1", Some(&"a".repeat(501))).is_err());
+        assert!(redeem_request(&e, "sess", "abc", "..", "tx-1", None).is_err());
     }
 }

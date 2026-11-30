@@ -107,6 +107,31 @@ defmodule KicksdkTest do
     assert {:error, {:status, 404, _}} = Website.parse_channel_links(status, body)
   end
 
+  test "website channel points rewards, balance and redeem" do
+    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/rewards"}} = Website.rewards_request("abc")
+
+    [path] = files("website", "rewards.json")
+    {status, body} = response(path)
+
+    assert {:ok,
+            [
+              %{"id" => "01JX00000000000000000000A1", "prompt" => nil},
+              %{"prompt" => "str-9"},
+              %{"description" => nil}
+            ]} =
+             Website.parse_rewards(status, body)
+
+    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/points"}} =
+             Website.points_request("sess", "abc")
+
+    assert {:ok, 1234} = Website.parse_points(200, ~s({"data":{"points":1234}}))
+
+    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/rewards/01JX/redeem"}} =
+             Website.redeem_request("sess", "abc", "01JX", "t1")
+
+    assert {:ok, "private-channelpoints-7"} = Kicksdk.Realtime.points_channel(7)
+  end
+
   test "website recommendations" do
     [path] = files("website", "recommended-sidebar")
     {status, body} = response(path)

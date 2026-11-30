@@ -244,6 +244,7 @@ pub fn call(name: &str, args: &Value) -> Out {
         "realtime.chat_channels" => {
             to(realtime::chat_channels(ChatroomId(a.u64("chatroom_id")?), a.opt_u64("channel_id")?.map(ChannelId)))
         }
+        "realtime.points_channel" => to(realtime::points_channel(UserId(a.u64("user_id")?))),
         "realtime.chat_connection_request" => {
             to(realtime::chat_connection_request(&a.endpoints()?, ChannelId(a.u64("channel_id")?), a.str("client_id")?))
         }
@@ -635,6 +636,26 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_channel_links(s, b))
         }
+        "website.rewards_request" => ok(website::rewards_request(&a.endpoints()?, a.str("slug")?)),
+        "website.parse_rewards" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_rewards(s, b))
+        }
+        "website.points_request" => {
+            ok(website::points_request(&a.endpoints()?, a.str("session")?, a.str("channel_slug")?))
+        }
+        "website.parse_points" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_points(s, b))
+        }
+        "website.redeem_request" => ok(website::redeem_request(
+            &a.endpoints()?,
+            a.str("session")?,
+            a.str("channel_slug")?,
+            a.str("reward_id")?,
+            a.str("transaction_id")?,
+            a.opt_str("message")?,
+        )),
         "website.sidebar_request" => {
             ok(website::sidebar_request(&a.endpoints()?, a.str("session")?, a.opt_str("lang_code")?.unwrap_or("en")))
         }
@@ -905,6 +926,7 @@ pub const FUNCTIONS: &[&str] = &[
     "content.parse_rich",
     "content.emote_url",
     "realtime.chat_channels",
+    "realtime.points_channel",
     "realtime.chat_connection_request",
     "realtime.connection_request",
     "realtime.parse_connection",
@@ -986,6 +1008,11 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_user",
     "website.channel_links_request",
     "website.parse_channel_links",
+    "website.rewards_request",
+    "website.parse_rewards",
+    "website.points_request",
+    "website.parse_points",
+    "website.redeem_request",
     "hls.parse_master",
     "hls.rewrite_prefetch",
     "website.thumbnail_url",

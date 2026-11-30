@@ -169,6 +169,30 @@ test('website channel socials and links', () => {
   assert.throws(() => sdk.parseChannelLinks(m.status, m.body), (e) => e.status === 404);
 });
 
+test('website channel points rewards, balance and redeem', () => {
+  const answer = (part) => {
+    const dir = path.join(FIXTURES, 'website');
+    const name = readdirSync(dir).find((f) => f.includes(part));
+    return JSON.parse(readFileSync(path.join(dir, name), 'utf8')).response;
+  };
+  assert.equal(sdk.rewardsRequest('abc').url, 'https://kick.com/api/v2/channels/abc/rewards');
+  const rew = answer('rewards.json');
+  const rewards = sdk.parseRewards(rew.status, rew.body);
+  assert.equal(rewards.length, 3);
+  assert.equal(rewards[0].id, '01JX00000000000000000000A1');
+  assert.equal(rewards[0].cost, 40000);
+  assert.equal(rewards[0].prompt, null);
+  assert.equal(rewards[1].prompt, 'str-9');
+  assert.equal(rewards[2].description, null);
+  assert.equal(sdk.pointsRequest('sess', 'abc').url, 'https://kick.com/api/v2/channels/abc/points');
+  assert.equal(sdk.parsePoints(200, JSON.stringify({ data: { points: 1234 } })), 1234);
+  assert.equal(
+    sdk.redeemRequest('sess', 'abc', '01JX', 't1').url,
+    'https://kick.com/api/v2/channels/abc/rewards/01JX/redeem',
+  );
+  assert.equal(sdk.pointsChannel(7), 'private-channelpoints-7');
+});
+
 test('website recommendations', () => {
   const dir = path.join(FIXTURES, 'website');
   const answer = (part) =>

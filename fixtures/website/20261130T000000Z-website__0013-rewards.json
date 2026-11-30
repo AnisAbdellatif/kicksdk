@@ -1,0 +1,13 @@
+{
+  "elapsed_ms": 0,
+  "kind": "http",
+  "recorded_at": "2026-11-30T00:00:00.000Z",
+  "request": {
+    "method": "GET",
+    "url": "https://kick.com/seg-1/v2/channels/user0001/rewards"
+  },
+  "response": {
+    "body": "{\"data\":[{\"id\":\"01JX00000000000000000000A1\",\"title\":\"str-1\",\"cost\":40000,\"description\":\"str-2\",\"is_enabled\":false,\"is_paused\":false,\"is_user_input_required\":true,\"prompt\":\"\",\"background_color\":\"#DEB2FF\",\"should_redemptions_skip_request_queue\":false},{\"id\":\"01JX00000000000000000000A2\",\"title\":\"str-3\",\"cost\":50000,\"description\":\"str-4\",\"is_enabled\":true,\"is_paused\":false,\"is_user_input_required\":true,\"prompt\":\"str-9\",\"background_color\":\"#BC66FF\",\"should_redemptions_skip_request_queue\":false},{\"id\":\"01JX00000000000000000000A3\",\"title\":\"str-5\",\"cost\":80000,\"description\":\"\",\"is_enabled\":true,\"is_paused\":true,\"is_user_input_required\":false,\"prompt\":\"\",\"background_color\":\"#00F1FF\",\"should_redemptions_skip_request_queue\":false}],\"message\":\"OK\"}",
+    "status": 200
+  }
+}

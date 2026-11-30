@@ -1,4 +1,8 @@
 # Changelog
+## Unreleased
+### Website API
+- `website::rewards_request` and `website::parse_rewards` (`GET /api/v2/channels/<slug>/rewards`, no session: `Reward` {`id`, `title`, `description`, `cost`, `background_color`, `is_enabled`, `is_paused`, `is_user_input_required`, `prompt`}), `website::points_request` and `website::parse_points` (`GET /api/v2/channels/<slug>/points`, session required: viewer balance) and `website::redeem_request` (`POST /api/v2/channels/<slug>/rewards/<id>/redeem`, session required, with `transaction_id` and optional `message`, answer read with `parse_action`). `fetchRewards`, `fetchPoints`, `redeemReward` in Dart (io). Bound in every language. Rewards recorded 2026-11-30; points and redeem read from Kick's web bundle.
+- `KickEvent::PointsUpdated` and `realtime::points_channel` (`private-channelpoints-<user id>` feed): realtime channel points balance update event.
 ## 0.4.0-beta.5
 ### Dart
 - The macOS (Apple) prebuilt `libkicksdk_ffi.dylib` is now linked with `-headerpad_max_install_names`. Dart's native-assets bundling rewrites a library's install name to its final path, and without that header room `install_name_tool` failed ("larger updated load commands do not fit"), so `dart run` and `dart test` aborted at the build hook on macOS for any package depending on kicksdk. The release build now checks that a 200-character install name fits. Takes effect with this release's binaries (their checksums ship in `hook/checksums.json`).

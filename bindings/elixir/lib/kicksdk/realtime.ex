@@ -40,6 +40,10 @@ defmodule Kicksdk.Realtime do
   @spec chat_channels(pos_integer(), pos_integer() | nil) :: [String.t()]
   def chat_channels(chatroom_id, channel_id \\ nil), do: Kicksdk.Native.chat_channels(chatroom_id, channel_id)
 
+  @doc "The private feed carrying PointsUpdated for one signed-in viewer."
+  @spec points_channel(pos_integer()) :: Kicksdk.result(String.t())
+  def points_channel(user_id), do: Kicksdk.call("realtime.points_channel", %{user_id: user_id})
+
   @doc "Where a channel's chat is served."
   @spec chat_connection_request(non_neg_integer(), String.t(), Kicksdk.endpoints()) :: Kicksdk.request()
   def chat_connection_request(channel_id, client_id, endpoints \\ nil),

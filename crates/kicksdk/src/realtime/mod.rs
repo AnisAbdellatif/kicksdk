@@ -37,7 +37,7 @@ pub use backoff::Backoff;
 pub use session::{Action, Session, SessionOptions, TERMINAL_RETRY_MS, retry_after_ms};
 
 use crate::http::{self, Endpoints, Error, Method, Request};
-use crate::ids::{ChannelId, ChatroomId};
+use crate::ids::{ChannelId, ChatroomId, UserId};
 use crate::lenient::string;
 use serde::Serialize;
 use serde_json::json;
@@ -65,6 +65,14 @@ pub fn chat_channels(chatroom: ChatroomId, channel: Option<ChannelId>) -> Vec<St
         names.push(format!("channel_{channel}"));
     }
     names
+}
+
+/// The private feed carrying [`crate::events::KickEvent::PointsUpdated`] for one signed-in viewer.
+///
+/// Seen in Kick's web bundle 2026-11-30. Subscribing needs a signed-in realtime token,
+/// which kicksdk does not fetch, so this is unused by `connectChat`.
+pub fn points_channel(user: UserId) -> String {
+    format!("private-channelpoints-{user}")
 }
 
 /// A way to connect, as Kick offers it.
@@ -196,5 +204,10 @@ mod tests {
             ["chatrooms.1.v2", "chatrooms.1", "chatroom_1", "channel.2", "channel_2"]
         );
         assert_eq!(chat_channels(ChatroomId(1), None).len(), 3);
+    }
+
+    #[test]
+    fn points_channel_feed() {
+        assert_eq!(points_channel(UserId(7)), "private-channelpoints-7");
     }
 }

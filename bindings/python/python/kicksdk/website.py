@@ -162,6 +162,41 @@ def parse_channel_links(status: int, body: str) -> list[dict]:
     return _call("website.parse_channel_links", status=status, body=body)
 
 
+def rewards_request(slug: str, endpoints: E = None) -> Request:
+    return _request("website.rewards_request", slug=slug, endpoints=endpoints)
+
+
+def parse_rewards(status: int, body: str) -> list[dict]:
+    return _call("website.parse_rewards", status=status, body=body)
+
+
+def points_request(session: str, channel_slug: str, endpoints: E = None) -> Request:
+    return _request("website.points_request", session=session, channel_slug=channel_slug, endpoints=endpoints)
+
+
+def parse_points(status: int, body: str) -> int:
+    return _call("website.parse_points", status=status, body=body)
+
+
+def redeem_request(
+    session: str,
+    channel_slug: str,
+    reward_id: str,
+    transaction_id: str,
+    message: Optional[str] = None,
+    endpoints: E = None,
+) -> Request:
+    return _request(
+        "website.redeem_request",
+        session=session,
+        channel_slug=channel_slug,
+        reward_id=reward_id,
+        transaction_id=transaction_id,
+        message=message,
+        endpoints=endpoints,
+    )
+
+
 def featured_request(language: str = "en", endpoints: E = None) -> Request:
     return _request("website.featured_request", language=language, endpoints=endpoints)
 
