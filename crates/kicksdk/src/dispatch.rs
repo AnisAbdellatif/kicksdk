@@ -694,6 +694,23 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_json(s, b))
         }
+        "website.challenges_request" => ok(website::challenges_request(&a.endpoints()?, a.str("session")?)),
+        "website.parse_challenges" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_challenges(s, b))
+        }
+        "website.claim_challenge_request" => {
+            ok(website::claim_challenge_request(&a.endpoints()?, a.str("session")?, a.str("challenge_id")?))
+        }
+        "website.parse_challenge_claim" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_challenge_claim(s, b))
+        }
+        "website.user_level_request" => ok(website::user_level_request(&a.endpoints()?, a.str("session")?)),
+        "website.parse_user_level" => {
+            let (s, b) = a.status_body()?;
+            ok(website::parse_user_level(s, b))
+        }
 
         #[cfg(feature = "oauth")]
         "oauth.pkce" => {
@@ -1005,6 +1022,12 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_current_viewers",
     "website.session_request",
     "website.parse_json",
+    "website.challenges_request",
+    "website.parse_challenges",
+    "website.claim_challenge_request",
+    "website.parse_challenge_claim",
+    "website.user_level_request",
+    "website.parse_user_level",
     #[cfg(feature = "oauth")]
     "oauth.pkce",
     #[cfg(feature = "oauth")]
@@ -1263,6 +1286,16 @@ mod tests {
                 .kind,
             "call"
         );
+        let r = call("website.challenges_request", &json!({"session": "s"})).unwrap();
+        assert_eq!(r["url"], "https://web.kick.com/api/v1/gamification/challenges");
+        let r = call("website.claim_challenge_request", &json!({"session": "s", "challenge_id": "c1"})).unwrap();
+        assert_eq!(r["url"], "https://web.kick.com/api/v1/gamification/challenges/c1/claim");
+        assert_eq!(
+            call("website.claim_challenge_request", &json!({"session": "s", "challenge_id": ""})).unwrap_err().kind,
+            "invalid"
+        );
+        let r = call("website.user_level_request", &json!({"session": "s"})).unwrap();
+        assert_eq!(r["url"], "https://web.kick.com/api/v1/gamification/user/level");
     }
 
     #[test]

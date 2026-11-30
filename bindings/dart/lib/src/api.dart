@@ -781,6 +781,23 @@ abstract final class Website {
       _req('website.user_request', {'session': session}, endpoints);
   static Json parseUser(int status, String body) => _parse('website.parse_user', status, body);
 
+  /// The viewer's Daily Reward and event challenges (kick.com's private gamification API, unrecorded):
+  /// `[{id, name, recurrence, status, condition_type, progress, threshold, starts_at, ends_at, featured, winner}]`.
+  static KickRequest challengesRequest(String session, {Map<String, String>? endpoints}) =>
+      _req('website.challenges_request', {'session': session}, endpoints);
+  static List<Json> parseChallenges(int status, String body) =>
+      _parse<List>('website.parse_challenges', status, body).cast<Json>();
+
+  /// Claims one challenge: `{reveal_type, winner: {id, rarity, card_url}?, consolation: {watch_time_minutes, next_level_badge}?}`.
+  static KickRequest claimChallengeRequest(String session, String challengeId, {Map<String, String>? endpoints}) =>
+      _req('website.claim_challenge_request', {'session': session, 'challenge_id': challengeId}, endpoints);
+  static Json parseChallengeClaim(int status, String body) => _parse('website.parse_challenge_claim', status, body);
+
+  /// `{level, progress_xp, xp_to_next_level}`.
+  static KickRequest userLevelRequest(String session, {Map<String, String>? endpoints}) =>
+      _req('website.user_level_request', {'session': session}, endpoints);
+  static Json parseUserLevel(int status, String body) => _parse('website.parse_user_level', status, body);
+
   /// The variants of a live channel's HLS master playlist (its `playback_url`), highest bandwidth first:
   /// `[{url, id, bandwidth, height, fps, codec}]`. Hand a player one variant's `url`, never the master.
   static List<Json> parseHlsMaster(String base, String playlist) =>
