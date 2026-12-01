@@ -112,6 +112,28 @@ pub struct WebsiteChannel {
     pub tiktok: Option<String>,
     /// The owner's facebook link or handle as typed, if set.
     pub facebook: Option<String>,
+    /// Whether Kick banned the channel.
+    pub is_banned: Option<bool>,
+    /// Whether the channel records past broadcasts (`vod_enabled`).
+    pub vod_enabled: Option<bool>,
+    /// Whether the channel takes subscriptions.
+    pub subscription_enabled: Option<bool>,
+    /// Whether the channel is an affiliate.
+    pub is_affiliate: Option<bool>,
+    /// Whether the channel can host others.
+    pub can_host: Option<bool>,
+    /// Whether the viewer is muted in the channel (`false` without a session).
+    pub muted: Option<bool>,
+    /// The live stream's mature flag, when live.
+    pub is_mature: Option<bool>,
+    /// Every category of the live stream (the first is [`category`](Self::category)), when live.
+    pub categories: Vec<StreamCategory>,
+    /// The categories the channel streamed in lately.
+    pub recent_categories: Vec<StreamCategory>,
+    /// The chatroom's mode (`chatroom.chat_mode`), as Kick writes it.
+    pub chat_mode: Option<String>,
+    /// Minutes a viewer must have followed to chat (`chatroom.following_min_duration`); `None` when unset.
+    pub following_min_duration: Option<u64>,
 }
 
 impl std::fmt::Debug for WebsiteChannel {
@@ -145,6 +167,17 @@ impl std::fmt::Debug for WebsiteChannel {
             discord,
             tiktok,
             facebook,
+            is_banned,
+            vod_enabled,
+            subscription_enabled,
+            is_affiliate,
+            can_host,
+            muted,
+            is_mature,
+            categories,
+            recent_categories,
+            chat_mode,
+            following_min_duration,
         } = self;
         f.debug_struct("WebsiteChannel")
             .field("id", id)
@@ -174,6 +207,17 @@ impl std::fmt::Debug for WebsiteChannel {
             .field("discord", discord)
             .field("tiktok", tiktok)
             .field("facebook", facebook)
+            .field("is_banned", is_banned)
+            .field("vod_enabled", vod_enabled)
+            .field("subscription_enabled", subscription_enabled)
+            .field("is_affiliate", is_affiliate)
+            .field("can_host", can_host)
+            .field("muted", muted)
+            .field("is_mature", is_mature)
+            .field("categories", categories)
+            .field("recent_categories", recent_categories)
+            .field("chat_mode", chat_mode)
+            .field("following_min_duration", following_min_duration)
             .finish()
     }
 }
@@ -233,6 +277,17 @@ pub fn parse_channel(status: u16, body: &str) -> Result<WebsiteChannel, Error> {
         discord: social("discord"),
         tiktok: social("tiktok"),
         facebook: social("facebook"),
+        is_banned: boolean(&v, "is_banned"),
+        vod_enabled: boolean(&v, "vod_enabled"),
+        subscription_enabled: boolean(&v, "subscription_enabled"),
+        is_affiliate: boolean(&v, "is_affiliate"),
+        can_host: boolean(&v, "can_host"),
+        muted: boolean(&v, "muted"),
+        is_mature: livestream.and_then(|l| boolean(l, "is_mature")),
+        categories: livestream.map(|l| stream_categories(l, "categories")).unwrap_or_default(),
+        recent_categories: stream_categories(&v, "recent_categories"),
+        chat_mode: string(chatroom, "chat_mode").filter(|s| !s.is_empty()),
+        following_min_duration: uint(chatroom, "following_min_duration"),
     })
 }
 
@@ -539,6 +594,12 @@ pub struct FollowedChannel {
     pub category: Option<String>,
     /// Profile picture URL.
     pub profile_picture: Option<String>,
+    /// The category's slug.
+    pub category_slug: Option<String>,
+    /// Whether the streamer shows the viewer count (`show_view_count`); `viewers` is the raw count either way.
+    pub show_view_count: Option<bool>,
+    /// Kick's `is_reserved` flag on the channel.
+    pub is_reserved: Option<bool>,
 }
 
 /// One page of followed channels.
@@ -641,6 +702,20 @@ pub struct RecommendedChannel {
     pub category: Option<String>,
     /// Preview image URL, when live.
     pub thumbnail: Option<String>,
+    /// The category's slug, when live.
+    pub category_slug: Option<String>,
+    /// The stream's mature flag, when live.
+    pub is_mature: Option<bool>,
+    /// The stream's language by name, when the answer has it (a sidebar or featured card).
+    pub language: Option<String>,
+    /// Caption languages on offer (a sidebar or featured card).
+    pub caption_language_codes: Vec<String>,
+    /// When the stream began (`start_time`, RFC 3339), when the answer has it.
+    pub started_at: Option<String>,
+    /// The stream's own tags, when the answer has them.
+    pub tags: Vec<String>,
+    /// Kick's id for the stream (a UUID), when the answer has it.
+    pub stream_id: Option<String>,
 }
 
 fn web_v1(endpoints: &Endpoints, path: &str) -> String {
@@ -700,6 +775,13 @@ pub fn parse_sidebar(status: u16, body: &str) -> Result<Vec<RecommendedChannel>,
                 title: string(s, "title"),
                 category: get(s, "category").and_then(|c| string(c, "name")),
                 thumbnail: get(s, "thumbnail").and_then(|t| string(t, "src")),
+                category_slug: get(s, "category").and_then(|c| string(c, "slug")),
+                is_mature: boolean(s, "is_mature"),
+                language: string(s, "language").filter(|l| !l.is_empty()),
+                caption_language_codes: strings(s, "caption_language_codes"),
+                started_at: string(s, "start_time").filter(|l| !l.is_empty()),
+                tags: strings(s, "tags"),
+                stream_id: string(s, "id").filter(|l| !l.is_empty()),
             })
         })
         .collect())
@@ -748,9 +830,20 @@ pub fn parse_similar(status: u16, body: &str) -> Result<Vec<RecommendedChannel>,
                 title: s.and_then(|s| string(s, "title")),
                 category: s.and_then(|s| get(s, "category")).and_then(|c| string(c, "name")),
                 thumbnail: s.and_then(|s| get(s, "thumbnail")).and_then(|t| string(t, "src")),
+                category_slug: s.and_then(|s| get(s, "category")).and_then(|c| string(c, "slug")),
+                is_mature: s.and_then(|s| boolean(s, "is_mature")),
+                language: s.and_then(|s| string(s, "language")).filter(|l| !l.is_empty()),
+                caption_language_codes: s.map(|s| strings(s, "caption_language_codes")).unwrap_or_default(),
+                started_at: s.and_then(|s| string(s, "start_time")).filter(|l| !l.is_empty()),
+                tags: s.map(|s| strings(s, "tags")).unwrap_or_default(),
+                stream_id: s.and_then(|s| string(s, "id")).filter(|l| !l.is_empty()),
             })
         })
         .collect())
+}
+
+fn strings(v: &Value, key: &str) -> Vec<String> {
+    array(v, key).iter().filter_map(|t| t.as_str().map(str::to_owned)).collect()
 }
 
 // Kick sends a count even for a stream whose owner hides it; honour the flag.
@@ -919,6 +1012,10 @@ pub struct ChannelLink {
     pub image_url: Option<String>,
     /// Its position: ascending.
     pub order: i64,
+    /// When it was made (`created_at`), RFC 3339.
+    pub created_at: Option<String>,
+    /// When it last changed (`updated_at`), as Kick writes it.
+    pub updated_at: Option<String>,
 }
 
 /// A channel's link cards (`GET /api/v2/channels/<slug>/links`, no session).
@@ -942,6 +1039,8 @@ pub fn parse_channel_links(status: u16, body: &str) -> Result<Vec<ChannelLink>, 
                 link: text(l, "link"),
                 image_url: get(l, "image").and_then(|i| text(i, "url")),
                 order: int(l, "order").unwrap_or(0),
+                created_at: text(l, "created_at"),
+                updated_at: text(l, "updated_at"),
             })
         })
         .collect();
@@ -949,12 +1048,62 @@ pub fn parse_channel_links(status: u16, body: &str) -> Result<Vec<ChannelLink>, 
     Ok(links)
 }
 
+/// A category a stream was in, as [`ChannelVideo::categories`], [`WebsiteChannel::categories`] and
+/// [`WebsiteChannel::recent_categories`] carry it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
+pub struct StreamCategory {
+    /// Kick's id for this entry of the stream (`id`).
+    pub id: Option<u64>,
+    /// The category itself (`category_id`).
+    pub category_id: Option<u64>,
+    /// Its name.
+    pub name: Option<String>,
+    /// Its slug.
+    pub slug: Option<String>,
+    /// Its tags (`["IRL", "Casual"]`).
+    pub tags: Vec<String>,
+    /// Marked mature.
+    pub is_mature: Option<bool>,
+    /// Whether Kick filed the stream under its fallback category.
+    pub is_fallback: Option<bool>,
+    /// The banner image (`banner.url`), where the answer has one.
+    pub banner_url: Option<String>,
+    /// The icon (`category.icon`), where the answer has one.
+    pub icon: Option<String>,
+    /// Viewers in the category at the time.
+    pub viewers: Option<u64>,
+}
+
+fn stream_categories(ls: &Value, key: &str) -> Vec<StreamCategory> {
+    array(ls, key)
+        .iter()
+        .map(|c| StreamCategory {
+            id: uint(c, "id"),
+            category_id: uint(c, "category_id"),
+            name: string(c, "name").filter(|s| !s.is_empty()),
+            slug: string(c, "slug").filter(|s| !s.is_empty()),
+            tags: array(c, "tags").iter().filter_map(|t| t.as_str().map(str::to_owned)).collect(),
+            is_mature: boolean(c, "is_mature"),
+            is_fallback: boolean(c, "is_fallback"),
+            banner_url: get(c, "banner").and_then(|b| string(b, "url")).filter(|s| !s.is_empty()),
+            icon: get(c, "category").and_then(|k| string(k, "icon")).filter(|s| !s.is_empty()),
+            viewers: uint(c, "viewers"),
+        })
+        .collect()
+}
+
 /// One past broadcast (a VOD), as [`parse_channel_videos`] and [`parse_video`] return it.
+///
+/// A list item and the single answer overlap but neither contains the other;
+/// a field one of them lacks is `None` (or empty).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[non_exhaustive]
 pub struct ChannelVideo {
     /// The video's id (`video.uuid` in a list, `uuid` alone): what [`video_request`] takes.
     pub uuid: String,
+    /// The video's own numeric id (`video.id` in a list, `id` alone).
+    pub video_id: Option<u64>,
     /// The live stream it recorded.
     pub livestream_id: Option<u64>,
     /// The stream's title (`session_title`); `None` when empty.
@@ -963,20 +1112,56 @@ pub struct ChannelVideo {
     pub source: Option<String>,
     /// Kick's `start_time` as written: UTC without a zone in a list, zoned from [`video_request`].
     pub started_at: Option<String>,
+    /// When the video record was made (`video.created_at`), RFC 3339.
+    pub created_at: Option<String>,
+    /// When it last changed (`video.updated_at`), RFC 3339.
+    pub updated_at: Option<String>,
     /// Length in milliseconds (Kick's `duration`).
     pub duration_ms: Option<u64>,
     /// Views.
     pub views: Option<u64>,
+    /// Viewers the stream had (the stream's `viewer_count`; its last reading, as recorded).
+    pub viewer_count: Option<u64>,
     /// The first category's name.
     pub category: Option<String>,
+    /// Every category the stream was in.
+    pub categories: Vec<StreamCategory>,
     /// The stream's language by name (`English`).
     pub language: Option<String>,
+    /// The stream's own tags (empty in every recording).
+    pub tags: Vec<String>,
+    /// Whether the stream is marked mature.
+    pub is_mature: Option<bool>,
+    /// The video's publication status (`status`, `public` in every recording).
+    pub status: Option<String>,
+    /// Whether the video is private.
+    pub is_private: Option<bool>,
+    /// Whether Kick pruned the recording.
+    pub is_pruned: Option<bool>,
+    /// Whether the stream is still live (a list's newest item can be).
+    pub is_live: Option<bool>,
+    /// **This video's own preview image** (`livestream.thumbnail`), from
+    /// [`video_request`] only. A signed S3 address that expires after 300
+    /// seconds: fetch the image at once. A list carries a `thumbnail` too, but
+    /// it is the channel's *current live* preview, the same on every item, so
+    /// it is not read here.
+    pub thumbnail_url: Option<String>,
+    /// The channel's id.
+    pub channel_id: Option<u64>,
     /// The channel's slug; only from [`video_request`].
     pub channel_slug: Option<String>,
+    /// The owner's user id; only from [`video_request`].
+    pub channel_user_id: Option<u64>,
     /// The owner's display name; only from [`video_request`].
     pub channel_name: Option<String>,
     /// The owner's picture (`profilepic`, also read as `profile_pic`); only from [`video_request`].
     pub profile_picture: Option<String>,
+    /// The owner's bio; only from [`video_request`].
+    pub channel_bio: Option<String>,
+    /// The channel's follower total (`followersCount`); only from [`video_request`].
+    pub channel_followers: Option<u64>,
+    /// Whether the channel is verified; only from [`video_request`].
+    pub channel_verified: Option<bool>,
 }
 
 /// A channel's past broadcasts (`GET /api/v2/channels/<slug>/videos`, no session).
@@ -992,20 +1177,39 @@ pub fn parse_channel_videos(status: u16, body: &str) -> Result<Vec<ChannelVideo>
     Ok(items
         .iter()
         .filter_map(|l| {
-            let uuid = get(l, "video").and_then(|v| string(v, "uuid")).filter(|s| !s.is_empty())?;
+            let video = get(l, "video");
+            let uuid = video.and_then(|v| string(v, "uuid")).filter(|s| !s.is_empty())?;
+            let categories = stream_categories(l, "categories");
             Some(ChannelVideo {
                 uuid,
+                video_id: video.and_then(|v| uint(v, "id")),
                 livestream_id: uint(l, "id"),
                 title: string(l, "session_title").filter(|s| !s.is_empty()),
                 source: string(l, "source").filter(|s| !s.is_empty()),
                 started_at: string(l, "start_time").filter(|s| !s.is_empty()),
+                created_at: video.and_then(|v| string(v, "created_at")).filter(|s| !s.is_empty()),
+                updated_at: video.and_then(|v| string(v, "updated_at")).filter(|s| !s.is_empty()),
                 duration_ms: uint(l, "duration"),
-                views: uint(l, "views").or_else(|| get(l, "video").and_then(|v| uint(v, "views"))),
-                category: array(l, "categories").first().and_then(|c| string(c, "name")).filter(|s| !s.is_empty()),
+                views: uint(l, "views").or_else(|| video.and_then(|v| uint(v, "views"))),
+                viewer_count: uint(l, "viewer_count"),
+                category: categories.first().and_then(|c| c.name.clone()),
+                categories,
                 language: string(l, "language").filter(|s| !s.is_empty()),
+                tags: array(l, "tags").iter().filter_map(|t| t.as_str().map(str::to_owned)).collect(),
+                is_mature: boolean(l, "is_mature"),
+                status: video.and_then(|v| string(v, "status")).filter(|s| !s.is_empty()),
+                is_private: video.and_then(|v| boolean(v, "is_private")),
+                is_pruned: video.and_then(|v| boolean(v, "is_pruned")),
+                is_live: boolean(l, "is_live"),
+                thumbnail_url: None,
+                channel_id: uint(l, "channel_id"),
                 channel_slug: None,
+                channel_user_id: None,
                 channel_name: None,
                 profile_picture: None,
+                channel_bio: None,
+                channel_followers: None,
+                channel_verified: None,
             })
         })
         .collect())
@@ -1024,24 +1228,44 @@ pub fn parse_video(status: u16, body: &str) -> Result<ChannelVideo, Error> {
     let ls = get(&v, "livestream");
     let channel = ls.and_then(|l| get(l, "channel"));
     let user = channel.and_then(|c| get(c, "user"));
+    let categories = ls.map(|l| stream_categories(l, "categories")).unwrap_or_default();
+    let nonempty = |s: Option<String>| s.filter(|s| !s.is_empty());
     Ok(ChannelVideo {
         uuid,
+        video_id: uint(&v, "id"),
         livestream_id: uint(&v, "live_stream_id"),
-        title: ls.and_then(|l| string(l, "session_title")).filter(|s| !s.is_empty()),
+        title: nonempty(ls.and_then(|l| string(l, "session_title"))),
         source: string(&v, "source").filter(|s| !s.is_empty()),
-        started_at: ls.and_then(|l| string(l, "start_time")).filter(|s| !s.is_empty()),
+        started_at: nonempty(ls.and_then(|l| string(l, "start_time"))),
+        created_at: nonempty(string(&v, "created_at")),
+        updated_at: nonempty(string(&v, "updated_at")),
         duration_ms: ls.and_then(|l| uint(l, "duration")),
         views: uint(&v, "views"),
-        category: ls
-            .and_then(|l| array(l, "categories").first())
-            .and_then(|c| string(c, "name"))
-            .filter(|s| !s.is_empty()),
-        language: ls.and_then(|l| string(l, "language")).filter(|s| !s.is_empty()),
-        channel_slug: channel.and_then(|c| string(c, "slug")).filter(|s| !s.is_empty()),
-        channel_name: user.and_then(|u| string(u, "username")).filter(|s| !s.is_empty()),
-        profile_picture: user
-            .and_then(|u| string(u, "profilepic").or_else(|| string(u, "profile_pic")))
-            .filter(|s| !s.is_empty()),
+        viewer_count: ls.and_then(|l| uint(l, "viewer_count")),
+        category: categories.first().and_then(|c| c.name.clone()),
+        categories,
+        language: nonempty(ls.and_then(|l| string(l, "language"))),
+        tags: ls
+            .map(|l| array(l, "tags"))
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|t| t.as_str().map(str::to_owned))
+            .collect(),
+        is_mature: ls.and_then(|l| boolean(l, "is_mature")),
+        status: nonempty(string(&v, "status")),
+        is_private: boolean(&v, "is_private"),
+        is_pruned: boolean(&v, "is_pruned"),
+        is_live: ls.and_then(|l| boolean(l, "is_live")),
+        thumbnail_url: nonempty(ls.and_then(|l| string(l, "thumbnail"))),
+        channel_id: ls.and_then(|l| uint(l, "channel_id")),
+        channel_slug: nonempty(channel.and_then(|c| string(c, "slug"))),
+        channel_user_id: channel.and_then(|c| uint(c, "user_id")),
+        channel_name: nonempty(user.and_then(|u| string(u, "username"))),
+        profile_picture: nonempty(user.and_then(|u| string(u, "profilepic").or_else(|| string(u, "profile_pic")))),
+        channel_bio: nonempty(user.and_then(|u| string(u, "bio"))),
+        channel_followers: channel.and_then(|c| uint(c, "followersCount").or_else(|| uint(c, "followers_count"))),
+        channel_verified: channel
+            .and_then(|c| boolean(c, "verified").or_else(|| get(c, "verified").map(Value::is_object))),
     })
 }
 
@@ -1067,6 +1291,8 @@ pub struct Reward {
     pub is_user_input_required: bool,
     /// What to ask for; `None` when empty.
     pub prompt: Option<String>,
+    /// Whether a redemption skips the streamer's approval queue.
+    pub should_redemptions_skip_request_queue: bool,
 }
 
 /// A channel's channel-points rewards (`GET /api/v2/channels/<slug>/rewards`, no session), enabled or not. Recorded 2026-11-30.
@@ -1092,6 +1318,8 @@ pub fn parse_rewards(status: u16, body: &str) -> Result<Vec<Reward>, Error> {
                 is_paused: boolean(r, "is_paused").unwrap_or(false),
                 is_user_input_required: boolean(r, "is_user_input_required").unwrap_or(false),
                 prompt: text(r, "prompt"),
+                should_redemptions_skip_request_queue: boolean(r, "should_redemptions_skip_request_queue")
+                    .unwrap_or(false),
             })
         })
         .collect())
@@ -1162,6 +1390,9 @@ pub fn parse_followed(status: u16, body: &str) -> Result<Followed, Error> {
                 title: string(c, "session_title"),
                 category: string(c, "category_name"),
                 profile_picture: string(c, "profile_picture"),
+                category_slug: string(c, "category_slug").filter(|s| !s.is_empty()),
+                show_view_count: boolean(c, "show_view_count"),
+                is_reserved: boolean(c, "is_reserved"),
             })
         })
         .collect();
@@ -1190,6 +1421,22 @@ pub struct SearchChannel {
     pub verified: bool,
     /// Profile picture URL.
     pub profile_pic: Option<String>,
+    /// The owner's bio.
+    pub bio: Option<String>,
+    /// Whether Kick banned the channel.
+    pub is_banned: Option<bool>,
+    /// Whether the channel records past broadcasts.
+    pub vod_enabled: Option<bool>,
+    /// Whether the channel takes subscriptions.
+    pub subscription_enabled: Option<bool>,
+    /// Whether the channel is an affiliate.
+    pub is_affiliate: Option<bool>,
+    /// Whether the channel can host others.
+    pub can_host: Option<bool>,
+    /// Whether the viewer follows it (`false` without a session).
+    pub following: Option<bool>,
+    /// Whether the viewer subscribes to it (`false` without a session).
+    pub subscribed: Option<bool>,
 }
 
 /// Searches channels by name (`GET /api/search?searched_word=…`). Needs no session.
@@ -1219,6 +1466,14 @@ pub fn parse_search(status: u16, body: &str) -> Result<Vec<SearchChannel>, Error
                 followers_count: uint(c, "followers_count"),
                 verified: get(c, "verified").is_some_and(Value::is_object),
                 profile_pic: get(c, "user").and_then(|u| string(u, "profilePic")),
+                bio: get(c, "user").and_then(|u| string(u, "bio")).filter(|s| !s.is_empty()),
+                is_banned: boolean(c, "is_banned"),
+                vod_enabled: boolean(c, "vod_enabled"),
+                subscription_enabled: boolean(c, "subscription_enabled"),
+                is_affiliate: boolean(c, "is_affiliate"),
+                can_host: boolean(c, "can_host"),
+                following: boolean(c, "following"),
+                subscribed: boolean(c, "subscription"),
             })
         })
         .collect())
@@ -1243,6 +1498,16 @@ pub struct ChatroomSettings {
     pub emotes_only: bool,
     /// Minutes since sign-up a viewer needs, when on (43830 seen: a month).
     pub account_age: Option<u64>,
+    /// Whether quick emotes show (`show_quick_emotes`).
+    pub show_quick_emotes: bool,
+    /// Whether banners show.
+    pub show_banners: bool,
+    /// Whether gifted subs are on.
+    pub gifts_enabled: bool,
+    /// Whether the weekly gifts leaderboard is on.
+    pub gifts_week_enabled: bool,
+    /// Whether the monthly gifts leaderboard is on.
+    pub gifts_month_enabled: bool,
 }
 
 /// A channel's chat rules (`GET /api/v2/channels/<slug>/chatroom`). Needs no session.
@@ -1263,6 +1528,11 @@ pub fn parse_chatroom_settings(status: u16, body: &str) -> Result<ChatroomSettin
         followers_only: amount("followers_mode", "min_duration"),
         emotes_only: mode("emotes_mode").is_some(),
         account_age: amount("account_age", "min_duration"),
+        show_quick_emotes: mode("show_quick_emotes").is_some(),
+        show_banners: mode("show_banners").is_some(),
+        gifts_enabled: mode("gifts_enabled").is_some(),
+        gifts_week_enabled: mode("gifts_week_enabled").is_some(),
+        gifts_month_enabled: mode("gifts_month_enabled").is_some(),
     })
 }
 
@@ -1601,6 +1871,9 @@ mod tests {
                 title: Some("t".into()),
                 category: Some("Just Chatting".into()),
                 profile_picture: None,
+                category_slug: None,
+                show_view_count: None,
+                is_reserved: None,
             }
         );
         assert_eq!(f.next_cursor, Some(24));

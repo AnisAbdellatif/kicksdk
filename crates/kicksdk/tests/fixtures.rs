@@ -179,6 +179,19 @@ fn website_channels_give_the_chatroom() {
 }
 
 #[test]
+fn channel_flags_and_categories_are_read() {
+    let files = named("website", "0011-channel");
+    assert_eq!(files.len(), 1);
+    let (status, body) = response(&files[0]);
+    let c = website::parse_channel(status, &body).unwrap();
+    assert_eq!((c.is_banned, c.vod_enabled, c.subscription_enabled), (Some(false), Some(true), Some(true)));
+    assert_eq!((c.can_host, c.muted, c.is_affiliate), (Some(true), Some(false), Some(true)));
+    assert!(c.chat_mode.is_some());
+    assert!(!c.recent_categories.is_empty() && c.recent_categories[0].banner_url.is_some());
+    assert_eq!(c.live, !c.categories.is_empty() && c.is_mature.is_some());
+}
+
+#[test]
 fn followed_channels_are_read() {
     let files = named("website", "followed");
     assert!(!files.is_empty());
@@ -186,6 +199,7 @@ fn followed_channels_are_read() {
         let (status, body) = response(&path);
         let f = website::parse_followed(status, &body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         assert!(!f.channels.is_empty() && f.next_cursor.is_some(), "{}", path.display());
+        assert!(f.channels.iter().all(|c| c.show_view_count.is_some() && c.is_reserved.is_some()));
         assert!(f.channels.iter().all(|c| c.channel_id.is_some() && c.username.is_some()));
         // Offline channels carry no title.
         assert!(f.channels.iter().all(|c| c.live || c.title.is_none()));
@@ -271,6 +285,14 @@ fn channel_videos_are_read() {
     assert!(videos[0].source.is_some());
     assert!(videos[0].category.is_some());
     assert!(videos[0].channel_slug.is_none());
+    // The list's `thumbnail` is the channel's live preview, not the video's.
+    assert!(videos[0].thumbnail_url.is_none());
+    assert_eq!(videos[0].is_live, Some(false));
+    assert_eq!(videos[0].is_private, Some(false));
+    assert_eq!(videos[0].viewer_count, Some(301));
+    assert!(videos[0].created_at.is_some() && videos[0].channel_id.is_some());
+    assert_eq!(videos[0].categories.len(), 1);
+    assert!(videos[0].categories[0].banner_url.is_some() && !videos[0].categories[0].tags.is_empty());
 
     let missing = named("website", "channel-videos-missing");
     assert_eq!(missing.len(), 1);
@@ -296,6 +318,12 @@ fn channel_videos_are_read() {
     assert_eq!(video.started_at.as_deref(), Some("2026-11-28T21:54:07+00:00"));
     assert_eq!(video.duration_ms, Some(35443000));
     assert_eq!(video.views, Some(36431));
+    assert_eq!(video.thumbnail_url.as_deref(), Some("https://example.invalid/asset/12"));
+    assert_eq!(video.channel_followers, Some(1894794));
+    assert_eq!(video.channel_verified, Some(true));
+    assert!(video.channel_user_id.is_some() && video.channel_bio.is_some());
+    assert_eq!(video.is_pruned, Some(false));
+    assert!(video.categories[0].icon.is_some());
 
     let v_missing = named("website", "video-missing");
     assert_eq!(v_missing.len(), 1);
@@ -347,6 +375,7 @@ fn search_results_are_read() {
         let r = website::parse_search(status, &body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         assert!(!r.is_empty(), "{}", path.display());
         assert!(r.iter().all(|c| c.username.is_some() && c.followers_count.is_some()));
+        assert!(r.iter().all(|c| c.vod_enabled.is_some() && c.following == Some(false) && c.is_banned == Some(false)));
     }
 }
 
@@ -358,6 +387,7 @@ fn chatroom_settings_are_read() {
         let (status, body) = response(&path);
         let s = website::parse_chatroom_settings(status, &body).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         assert_eq!((s.followers_only, s.account_age, s.slow_mode), (Some(60), Some(43830), None), "{}", path.display());
+        assert!(s.followers_only.is_some() && !s.gifts_enabled && !s.show_banners && !s.show_quick_emotes);
     }
 }
 
@@ -591,6 +621,7 @@ fn recommendations_are_read() {
     let (status, body) = response(&named("website", "recommended-sidebar")[0]);
     let live = website::parse_sidebar(status, &body).unwrap();
     assert!(live.len() > 1 && live.iter().all(|c| c.live && c.title.is_some() && c.thumbnail.is_some()));
+    assert!(live.iter().all(|c| c.stream_id.is_some() && c.started_at.is_some() && c.category_slug.is_some()));
     let (status, body) = response(&named("website", "similar-channels")[0]);
     let similar = website::parse_similar(status, &body).unwrap();
     assert!(!similar.is_empty());
