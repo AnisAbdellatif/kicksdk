@@ -313,6 +313,9 @@ export interface FollowedChannel {
   title: string | null;
   category: string | null;
   profile_picture: string | null;
+  category_slug: string | null;
+  show_view_count: boolean | null;
+  is_reserved: boolean | null;
 }
 
 export interface Followed {
@@ -329,6 +332,14 @@ export interface SearchChannel {
   followers_count: number | null;
   verified: boolean;
   profile_pic: string | null;
+  bio: string | null;
+  is_banned: boolean | null;
+  vod_enabled: boolean | null;
+  subscription_enabled: boolean | null;
+  is_affiliate: boolean | null;
+  can_host: boolean | null;
+  following: boolean | null;
+  subscribed: boolean | null;
 }
 
 export interface ChatroomSettings {
@@ -338,6 +349,11 @@ export interface ChatroomSettings {
   followers_only: number | null;
   emotes_only: boolean;
   account_age: number | null;
+  show_quick_emotes: boolean;
+  show_banners: boolean;
+  gifts_enabled: boolean;
+  gifts_week_enabled: boolean;
+  gifts_month_enabled: boolean;
 }
 
 export interface StreamViewers {
