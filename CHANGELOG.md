@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## 0.4.0-beta.7
 ### Website API
 - `ChannelVideo` gains `thumbnail_url` (the video's own preview, from `video_request` only: a signed S3 address valid 300 seconds; a list's `thumbnail` is the channel's live preview and is still not read), `video_id`, `created_at`, `updated_at`, `viewer_count`, `categories` (`StreamCategory`), `tags`, `is_mature`, `status`, `is_private`, `is_pruned`, `is_live`, `channel_id`, and from `video_request` `channel_user_id`, `channel_bio`, `channel_followers`, `channel_verified`.
 - New `StreamCategory` {`id`, `category_id`, `name`, `slug`, `tags`, `is_mature`, `is_fallback`, `banner_url`, `icon`, `viewers`}.
