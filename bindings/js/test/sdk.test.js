@@ -175,7 +175,12 @@ test('website channel videos and video', () => {
     const name = readdirSync(dir).find((f) => f.includes(part));
     return JSON.parse(readFileSync(path.join(dir, name), 'utf8')).response;
   };
-  assert.equal(sdk.channelVideosRequest('abc').url, 'https://kick.com/api/v2/channels/abc/videos');
+  assert.equal(sdk.channelVideosRequest(668).url, 'https://web.kick.com/api/v1/channels/668/videos');
+  const wv = answer('channel-videos-web.json');
+  const webVideos = sdk.parseChannelVideos(wv.status, wv.body);
+  assert.equal(webVideos.length, 2);
+  assert.equal(webVideos[0].uuid, '00000000-0000-4000-8000-000000000001');
+  assert.equal(webVideos[0].thumbnail_url, 'https://example.invalid/asset/1');
   const v = answer('channel-videos.json');
   const videos = sdk.parseChannelVideos(v.status, v.body);
   assert.equal(videos.length, 3);
@@ -183,11 +188,16 @@ test('website channel videos and video', () => {
   const vm = answer('channel-videos-missing');
   assert.throws(() => sdk.parseChannelVideos(vm.status, vm.body), (e) => e.status === 404);
 
-  assert.equal(sdk.videoRequest('u-1').url, 'https://kick.com/api/v1/video/u-1');
+  assert.equal(sdk.videoRequest(668, 'u-1').url, 'https://web.kick.com/api/v1/channels/668/videos/u-1');
+  const wone = answer('0022-video-web.json');
+  const webVideo = sdk.parseVideo(wone.status, wone.body);
+  assert.equal(webVideo.source, 'https://example.invalid/asset/3');
+  const wmissing = answer('web-video-missing');
+  assert.throws(() => sdk.parseVideo(wmissing.status, wmissing.body), (e) => e.status === 404);
   const one = answer('0018-video');
   const video = sdk.parseVideo(one.status, one.body);
   assert.equal(video.channel_slug, 'user0001');
-  const missing = answer('video-missing');
+  const missing = answer('0019-video-missing');
   assert.throws(() => sdk.parseVideo(missing.status, missing.body), (e) => e.status === 404);
 });
 

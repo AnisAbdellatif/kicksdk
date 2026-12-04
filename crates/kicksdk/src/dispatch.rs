@@ -636,12 +636,16 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_channel_links(s, b))
         }
-        "website.channel_videos_request" => ok(website::channel_videos_request(&a.endpoints()?, a.str("slug")?)),
+        "website.channel_videos_request" => {
+            ok(website::channel_videos_request(&a.endpoints()?, ChannelId(a.u64("channel_id")?)))
+        }
         "website.parse_channel_videos" => {
             let (s, b) = a.status_body()?;
             ok(website::parse_channel_videos(s, b))
         }
-        "website.video_request" => ok(website::video_request(&a.endpoints()?, a.str("uuid")?)),
+        "website.video_request" => {
+            ok(website::video_request(&a.endpoints()?, ChannelId(a.u64("channel_id")?), a.str("uuid")?))
+        }
         "website.parse_video" => {
             let (s, b) = a.status_body()?;
             ok(website::parse_video(s, b))

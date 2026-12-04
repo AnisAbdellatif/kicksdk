@@ -614,26 +614,33 @@ Future<List<Json>> fetchChannelLinks(
   }
 }
 
-/// Fetches a channel's past broadcasts (no session):
-/// `[{uuid, livestream_id, title, source, started_at, duration_ms, views, category, language}]`.
+/// Fetches a channel's past broadcasts (no session), resolving [slug] to its channel id unless [channelId] is given.
 Future<List<Json>> fetchChannelVideos(
   String slug, {
+  int? channelId,
   HttpClient? http,
   Map<String, String>? endpoints,
   Duration timeout = const Duration(seconds: 10),
 }) async {
   final client = http ?? HttpClient();
   try {
-    final (status, body) = await _send(client, Website.channelVideosRequest(slug, endpoints: endpoints), timeout);
+    final id = switch (channelId) {
+      final id? => id,
+      null => switch (await fetchChannel(slug, http: client, endpoints: endpoints, timeout: timeout)) {
+        {'id': final int id} => id,
+        _ => throw KickException('invalid', null, '$slug has no channel id'),
+      },
+    };
+    final (status, body) = await _send(client, Website.channelVideosRequest(id, endpoints: endpoints), timeout);
     return Website.parseChannelVideos(status, body);
   } finally {
     if (http == null) client.close(force: true);
   }
 }
 
-/// Fetches one past broadcast by uuid (no session): the same fields plus `channel_slug`, `channel_name`,
-/// `profile_picture`.
+/// Fetches one past broadcast by [channelId] and [uuid] (no session).
 Future<Json> fetchVideo(
+  int channelId,
   String uuid, {
   HttpClient? http,
   Map<String, String>? endpoints,
@@ -641,7 +648,7 @@ Future<Json> fetchVideo(
 }) async {
   final client = http ?? HttpClient();
   try {
-    final (status, body) = await _send(client, Website.videoRequest(uuid, endpoints: endpoints), timeout);
+    final (status, body) = await _send(client, Website.videoRequest(channelId, uuid, endpoints: endpoints), timeout);
     return Website.parseVideo(status, body);
   } finally {
     if (http == null) client.close(force: true);

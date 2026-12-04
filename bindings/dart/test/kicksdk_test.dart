@@ -139,7 +139,13 @@ void main() {
   });
 
   test('website channel videos and video parse', () {
-    expect(Website.channelVideosRequest('abc').url.toString(), 'https://kick.com/api/v2/channels/abc/videos');
+    expect(Website.channelVideosRequest(668).url.toString(), 'https://web.kick.com/api/v1/channels/668/videos');
+    final (wvs, wvb) = response(files('website', 'channel-videos-web.json').single);
+    final webVideos = Website.parseChannelVideos(wvs, wvb);
+    expect(webVideos.length, 2);
+    expect(webVideos.first['uuid'], '00000000-0000-4000-8000-000000000001');
+    expect(webVideos.first['thumbnail_url'], 'https://example.invalid/asset/1');
+
     final (vs, vb) = response(files('website', 'channel-videos.json').single);
     final videos = Website.parseChannelVideos(vs, vb);
     expect(videos.length, 3);
@@ -147,11 +153,17 @@ void main() {
     final (ms, mb) = response(files('website', 'channel-videos-missing').single);
     expect(() => Website.parseChannelVideos(ms, mb), throwsA(isA<KickException>()));
 
-    expect(Website.videoRequest('u-1').url.toString(), 'https://kick.com/api/v1/video/u-1');
+    expect(Website.videoRequest(668, 'u-1').url.toString(), 'https://web.kick.com/api/v1/channels/668/videos/u-1');
+    final (wOneS, wOneB) = response(files('website', '0022-video-web.json').single);
+    final webVideo = Website.parseVideo(wOneS, wOneB);
+    expect(webVideo['source'], 'https://example.invalid/asset/3');
+    final (wvms, wvmb) = response(files('website', 'web-video-missing').single);
+    expect(() => Website.parseVideo(wvms, wvmb), throwsA(isA<KickException>()));
+
     final (oneS, oneB) = response(files('website', '0018-video').single);
     final video = Website.parseVideo(oneS, oneB);
     expect(video['channel_slug'], 'user0001');
-    final (vms, vmb) = response(files('website', 'video-missing').single);
+    final (vms, vmb) = response(files('website', '0019-video-missing').single);
     expect(() => Website.parseVideo(vms, vmb), throwsA(isA<KickException>()));
   });
 

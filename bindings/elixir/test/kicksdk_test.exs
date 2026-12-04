@@ -108,8 +108,14 @@ defmodule KicksdkTest do
   end
 
   test "website channel videos and video" do
-    assert {:ok, %{"url" => "https://kick.com/api/v2/channels/abc/videos"}} =
-             Website.channel_videos_request("abc")
+    assert {:ok, %{"url" => "https://web.kick.com/api/v1/channels/668/videos"}} =
+             Website.channel_videos_request(668)
+
+    [path] = files("website", "channel-videos-web.json")
+    {status, body} = response(path)
+
+    assert {:ok, [%{"thumbnail_url" => "https://example.invalid/asset/1"} | _]} =
+             Website.parse_channel_videos(status, body)
 
     [path] = files("website", "channel-videos.json")
     {status, body} = response(path)
@@ -123,8 +129,18 @@ defmodule KicksdkTest do
     {status, body} = response(path)
     assert {:error, {:status, 404, _}} = Website.parse_channel_videos(status, body)
 
-    assert {:ok, %{"url" => "https://kick.com/api/v1/video/u-1"}} =
-             Website.video_request("u-1")
+    assert {:ok, %{"url" => "https://web.kick.com/api/v1/channels/668/videos/u-1"}} =
+             Website.video_request(668, "u-1")
+
+    [path] = files("website", "0022-video-web.json")
+    {status, body} = response(path)
+
+    assert {:ok, %{"source" => "https://example.invalid/asset/3"}} =
+             Website.parse_video(status, body)
+
+    [path] = files("website", "web-video-missing")
+    {status, body} = response(path)
+    assert {:error, {:status, 404, _}} = Website.parse_video(status, body)
 
     [path] = files("website", "0018-video")
     {status, body} = response(path)
@@ -132,7 +148,7 @@ defmodule KicksdkTest do
     assert {:ok, %{"channel_slug" => "user0001"}} =
              Website.parse_video(status, body)
 
-    [path] = files("website", "video-missing")
+    [path] = files("website", "0019-video-missing")
     {status, body} = response(path)
     assert {:error, {:status, 404, _}} = Website.parse_video(status, body)
   end

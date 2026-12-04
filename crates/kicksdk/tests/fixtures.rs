@@ -269,10 +269,43 @@ fn channel_socials_and_links_are_read() {
 
 #[test]
 fn channel_videos_are_read() {
-    let req = website::channel_videos_request(&kicksdk::http::Endpoints::default(), "abc").unwrap();
-    assert_eq!(req.url, "https://kick.com/api/v2/channels/abc/videos");
-    let vreq = website::video_request(&kicksdk::http::Endpoints::default(), "u-1").unwrap();
-    assert_eq!(vreq.url, "https://kick.com/api/v1/video/u-1");
+    let req = website::channel_videos_request(&kicksdk::http::Endpoints::default(), kicksdk::ChannelId(668)).unwrap();
+    assert_eq!(req.url, "https://web.kick.com/api/v1/channels/668/videos");
+    let vreq = website::video_request(&kicksdk::http::Endpoints::default(), kicksdk::ChannelId(668), "u-1").unwrap();
+    assert_eq!(vreq.url, "https://web.kick.com/api/v1/channels/668/videos/u-1");
+
+    let web_files = named("website", "channel-videos-web.json");
+    assert_eq!(web_files.len(), 1);
+    let (status, body) = response(&web_files[0]);
+    let web_videos = website::parse_channel_videos(status, &body).unwrap();
+    assert_eq!(web_videos.len(), 2);
+    assert_eq!(web_videos[0].uuid, "00000000-0000-4000-8000-000000000001");
+    assert_eq!(web_videos[0].duration_ms, Some(35_446_000));
+    assert_eq!(web_videos[0].started_at.as_deref(), Some("2026-12-03T22:00:46Z"));
+    assert!(web_videos[0].source.is_none());
+    assert_eq!(web_videos[0].category.as_deref(), Some("str-1"));
+    assert_eq!(web_videos[0].channel_id, Some(900000001));
+    assert_eq!(web_videos[0].channel_slug.as_deref(), Some("user0001"));
+    assert_eq!(web_videos[0].channel_name.as_deref(), Some("user0001"));
+    assert_eq!(web_videos[0].thumbnail_url.as_deref(), Some("https://example.invalid/asset/1"));
+    assert_eq!(web_videos[0].views, Some(36546));
+    assert_eq!(web_videos[1].is_live, Some(true));
+    assert_eq!(web_videos[1].duration_ms, Some(0));
+
+    let web_video_files = named("website", "0022-video-web.json");
+    assert_eq!(web_video_files.len(), 1);
+    let (status, body) = response(&web_video_files[0]);
+    let web_video = website::parse_video(status, &body).unwrap();
+    assert_eq!(web_video.uuid, "00000000-0000-4000-8000-000000000001");
+    assert_eq!(web_video.source.as_deref(), Some("https://example.invalid/asset/3"));
+    assert_eq!(web_video.thumbnail_url.as_deref(), Some("https://example.invalid/asset/1"));
+    assert_eq!(web_video.views, Some(36561));
+
+    let web_missing = named("website", "web-video-missing");
+    assert_eq!(web_missing.len(), 1);
+    let (status, body) = response(&web_missing[0]);
+    assert!(matches!(website::parse_video(status, &body), Err(kicksdk::http::Error::Status { status: 404, .. })));
+    assert!(matches!(website::parse_video(200, r#"{"data":{}}"#), Err(kicksdk::http::Error::Shape(_))));
 
     let files = named("website", "channel-videos.json");
     assert_eq!(files.len(), 1);
@@ -325,7 +358,7 @@ fn channel_videos_are_read() {
     assert_eq!(video.is_pruned, Some(false));
     assert!(video.categories[0].icon.is_some());
 
-    let v_missing = named("website", "video-missing");
+    let v_missing = named("website", "0019-video-missing");
     assert_eq!(v_missing.len(), 1);
     let (status, body) = response(&v_missing[0]);
     assert!(matches!(website::parse_video(status, &body), Err(kicksdk::http::Error::Status { status: 404, .. })));

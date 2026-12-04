@@ -1,0 +1,1 @@
+{"elapsed_ms":0,"kind":"http","recorded_at":"2026-12-04T00:00:00.000Z","request":{"method":"GET","url":"https://web.kick.com/api/v1/channels/900000001/videos/00000000-0000-4000-8000-000000000099"},"response":{"body":"{\"data\":{\"details\":\"str-1\",\"type\":\"VIDEO_NOT_FOUND\"},\"message\":\"\"}","status":404}}

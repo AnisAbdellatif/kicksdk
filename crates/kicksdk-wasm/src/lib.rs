@@ -1222,8 +1222,9 @@ pub fn parse_channel_links(status: Num, body: &str) -> Result<JsValue, JsValue> 
 
 /// A channel's past broadcasts (no session).
 #[wasm_bindgen(js_name = channelVideosRequest, unchecked_return_type = "HttpRequest")]
-pub fn channel_videos_request(slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
-    result(website::channel_videos_request(&to_endpoints(endpoints)?, slug))
+pub fn channel_videos_request(channel_id: Id, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    let channel = ChannelId(id("channelId", &channel_id)?);
+    result(website::channel_videos_request(&to_endpoints(endpoints)?, channel))
 }
 
 /// Reads a channel videos answer.
@@ -1232,10 +1233,11 @@ pub fn parse_channel_videos(status: Num, body: &str) -> Result<JsValue, JsValue>
     result(website::parse_channel_videos(http_status(&status)?, body))
 }
 
-/// One past broadcast by uuid (no session).
+/// One past broadcast by channel id and uuid (no session).
 #[wasm_bindgen(js_name = videoRequest, unchecked_return_type = "HttpRequest")]
-pub fn video_request(uuid: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
-    result(website::video_request(&to_endpoints(endpoints)?, uuid))
+pub fn video_request(channel_id: Id, uuid: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    let channel = ChannelId(id("channelId", &channel_id)?);
+    result(website::video_request(&to_endpoints(endpoints)?, channel, uuid))
 }
 
 /// Reads a video answer.

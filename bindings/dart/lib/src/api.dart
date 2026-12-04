@@ -825,18 +825,16 @@ abstract final class Website {
   static List<Json> parseChannelLinks(int status, String body) =>
       _parse<List>('website.parse_channel_links', status, body).cast<Json>();
 
-  /// A channel's past broadcasts, newest first (`GET /api/v2/channels/<slug>/videos`, no session):
-  /// `[{uuid, video_id, livestream_id, title, source, started_at, created_at, updated_at, duration_ms, views, viewer_count, category, categories, language, tags, is_mature, status, is_private, is_pruned, is_live, channel_id}]` (no `thumbnail_url` here: a list's thumbnail is the channel's live preview).
-  static KickRequest channelVideosRequest(String slug, {Map<String, String>? endpoints}) =>
-      _req('website.channel_videos_request', {'slug': slug}, endpoints);
+  /// A channel's past broadcasts, newest first (`GET web.kick.com/api/v1/channels/<channelId>/videos`, no session).
+  static KickRequest channelVideosRequest(int channelId, {Map<String, String>? endpoints}) =>
+      _req('website.channel_videos_request', {'channel_id': channelId}, endpoints);
   static List<Json> parseChannelVideos(int status, String body) =>
       _parse<List>('website.parse_channel_videos', status, body).cast<Json>();
 
-  /// One past broadcast by uuid (`GET /api/v1/video/<uuid>`, no session): the same fields plus
-  /// `thumbnail_url` (this video's own preview, a signed URL valid 300 seconds), `channel_slug`, `channel_user_id`,
-  /// `channel_name`, `profile_picture`, `channel_bio`, `channel_followers`, `channel_verified`. 404 for an unknown uuid.
-  static KickRequest videoRequest(String uuid, {Map<String, String>? endpoints}) =>
-      _req('website.video_request', {'uuid': uuid}, endpoints);
+  /// One past broadcast by channel id and uuid (`GET web.kick.com/api/v1/channels/<channelId>/videos/<uuid>`,
+  /// no session): the same fields with `source` populated. 404 for an unknown uuid.
+  static KickRequest videoRequest(int channelId, String uuid, {Map<String, String>? endpoints}) =>
+      _req('website.video_request', {'channel_id': channelId, 'uuid': uuid}, endpoints);
   static Json parseVideo(int status, String body) => _parse('website.parse_video', status, body);
 
   /// A channel's channel-points rewards (`GET /api/v2/channels/<slug>/rewards`, no session), enabled or not:

@@ -245,20 +245,23 @@ defmodule Kicksdk.Website do
   def parse_channel_links(status, body),
     do: Kicksdk.call("website.parse_channel_links", %{status: status, body: body})
 
-  @doc "A channel's past broadcasts (`GET /api/v2/channels/<slug>/videos`, no session)."
-  @spec channel_videos_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
-  def channel_videos_request(slug, endpoints \\ nil),
-    do: Kicksdk.call_request("website.channel_videos_request", %{slug: slug}, endpoints)
+  @doc "A channel's past broadcasts (`GET web.kick.com/api/v1/channels/<channel_id>/videos`, no session)."
+  @spec channel_videos_request(non_neg_integer(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def channel_videos_request(channel_id, endpoints \\ nil),
+    do: Kicksdk.call_request("website.channel_videos_request", %{channel_id: channel_id}, endpoints)
 
   @doc "Reads a channel videos answer."
   @spec parse_channel_videos(integer(), binary()) :: Kicksdk.result([map()])
   def parse_channel_videos(status, body),
     do: Kicksdk.call("website.parse_channel_videos", %{status: status, body: body})
 
-  @doc "One past broadcast by uuid (`GET /api/v1/video/<uuid>`, no session)."
-  @spec video_request(String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
-  def video_request(uuid, endpoints \\ nil),
-    do: Kicksdk.call_request("website.video_request", %{uuid: uuid}, endpoints)
+  @doc """
+  One past broadcast by channel id and uuid
+  (`GET web.kick.com/api/v1/channels/<channel_id>/videos/<uuid>`, no session).
+  """
+  @spec video_request(non_neg_integer(), String.t(), Kicksdk.endpoints()) :: Kicksdk.result(map())
+  def video_request(channel_id, uuid, endpoints \\ nil),
+    do: Kicksdk.call_request("website.video_request", %{channel_id: channel_id, uuid: uuid}, endpoints)
 
   @doc "Reads a video answer."
   @spec parse_video(integer(), binary()) :: Kicksdk.result(map())

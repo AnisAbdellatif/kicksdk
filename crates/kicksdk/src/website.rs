@@ -1095,152 +1095,216 @@ fn stream_categories(ls: &Value, key: &str) -> Vec<StreamCategory> {
 
 /// One past broadcast (a VOD), as [`parse_channel_videos`] and [`parse_video`] return it.
 ///
-/// A list item and the single answer overlap but neither contains the other;
-/// a field one of them lacks is `None` (or empty).
+/// Accepts both `web.kick.com/api/v1/channels/<id>/videos` and Kick's legacy
+/// `v2`/`v1` payloads; a field the response omits is `None` (or empty).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[non_exhaustive]
 pub struct ChannelVideo {
-    /// The video's id (`video.uuid` in a list, `uuid` alone): what [`video_request`] takes.
+    /// The video's id (`id` on `web.kick.com`, `video.uuid`/`uuid` on legacy): what [`video_request`] takes.
     pub uuid: String,
-    /// The video's own numeric id (`video.id` in a list, `id` alone).
+    /// The video's own numeric id (`video.id` / `id` on legacy).
     pub video_id: Option<u64>,
-    /// The live stream it recorded.
+    /// The live stream it recorded (legacy).
     pub livestream_id: Option<u64>,
-    /// The stream's title (`session_title`); `None` when empty.
+    /// The stream's title (`title` / `session_title`); `None` when empty.
     pub title: Option<String>,
-    /// The recording's HLS master playlist. Unsigned; `None` when missing or empty.
+    /// The recording's HLS master playlist (`recording_url` / `source`). Unsigned; `None` when missing or empty.
     pub source: Option<String>,
-    /// Kick's `start_time` as written: UTC without a zone in a list, zoned from [`video_request`].
+    /// Kick's `start_time` as written.
     pub started_at: Option<String>,
-    /// When the video record was made (`video.created_at`), RFC 3339.
+    /// When the video record was made (`video.created_at`, legacy), RFC 3339.
     pub created_at: Option<String>,
-    /// When it last changed (`video.updated_at`), RFC 3339.
+    /// When it last changed (`video.updated_at`, legacy), RFC 3339.
     pub updated_at: Option<String>,
-    /// Length in milliseconds (Kick's `duration`).
+    /// Length in milliseconds (`duration * 1000` on `web.kick.com`, `duration` on legacy).
     pub duration_ms: Option<u64>,
-    /// Views.
+    /// Views (`viewer_count` on `web.kick.com`, `views` on legacy).
     pub views: Option<u64>,
-    /// Viewers the stream had (the stream's `viewer_count`; its last reading, as recorded).
+    /// Viewers / views as reported (`viewer_count`).
     pub viewer_count: Option<u64>,
     /// The first category's name.
     pub category: Option<String>,
     /// Every category the stream was in.
     pub categories: Vec<StreamCategory>,
-    /// The stream's language by name (`English`).
+    /// The stream's language (`en` / `English`).
     pub language: Option<String>,
-    /// The stream's own tags (empty in every recording).
+    /// The stream's own tags (legacy).
     pub tags: Vec<String>,
     /// Whether the stream is marked mature.
     pub is_mature: Option<bool>,
     /// The video's publication status (`status`, `public` in every recording).
     pub status: Option<String>,
-    /// Whether the video is private.
+    /// Whether the video is private (legacy).
     pub is_private: Option<bool>,
-    /// Whether Kick pruned the recording.
+    /// Whether Kick pruned the recording (legacy).
     pub is_pruned: Option<bool>,
     /// Whether the stream is still live (a list's newest item can be).
     pub is_live: Option<bool>,
-    /// **This video's own preview image** (`livestream.thumbnail`), from
-    /// [`video_request`] only. A signed S3 address that expires after 300
-    /// seconds: fetch the image at once. A list carries a `thumbnail` too, but
-    /// it is the channel's *current live* preview, the same on every item, so
-    /// it is not read here.
+    /// **This video's own preview image** (`thumbnail.src` on `web.kick.com`,
+    /// or `livestream.thumbnail` on legacy `video_request`).
     pub thumbnail_url: Option<String>,
     /// The channel's id.
     pub channel_id: Option<u64>,
-    /// The channel's slug; only from [`video_request`].
+    /// The channel's slug.
     pub channel_slug: Option<String>,
-    /// The owner's user id; only from [`video_request`].
+    /// The owner's user id (legacy).
     pub channel_user_id: Option<u64>,
-    /// The owner's display name; only from [`video_request`].
+    /// The owner's display name.
     pub channel_name: Option<String>,
-    /// The owner's picture (`profilepic`, also read as `profile_pic`); only from [`video_request`].
+    /// The owner's picture (legacy).
     pub profile_picture: Option<String>,
-    /// The owner's bio; only from [`video_request`].
+    /// The owner's bio (legacy).
     pub channel_bio: Option<String>,
-    /// The channel's follower total (`followersCount`); only from [`video_request`].
+    /// The channel's follower total (legacy).
     pub channel_followers: Option<u64>,
-    /// Whether the channel is verified; only from [`video_request`].
+    /// Whether the channel is verified (legacy).
     pub channel_verified: Option<bool>,
 }
 
-/// A channel's past broadcasts (`GET /api/v2/channels/<slug>/videos`, no session).
-/// **404** when the channel is unknown.
-pub fn channel_videos_request(endpoints: &Endpoints, slug: &str) -> Result<Request, Error> {
-    Ok(Request::new(Method::Get, v2(endpoints, &format!("/channels/{}/videos", segment("slug", slug)?))))
+/// A channel's past broadcasts (`GET web.kick.com/api/v1/channels/<channel_id>/videos`, no session).
+pub fn channel_videos_request(endpoints: &Endpoints, channel_id: ChannelId) -> Result<Request, Error> {
+    Ok(Request::new(Method::Get, web_v1(endpoints, &format!("channels/{}/videos", channel_id.0))))
 }
 
-/// Reads a [`channel_videos_request`] answer.
+/// Reads a [`channel_videos_request`] answer (or legacy `v2` array).
 pub fn parse_channel_videos(status: u16, body: &str) -> Result<Vec<ChannelVideo>, Error> {
     let v = http::json(status, body)?;
+    if let Some(items) = get(&v, "data").and_then(Value::as_array) {
+        return Ok(items.iter().filter_map(parse_web_video_value).collect());
+    }
     let items = v.as_array().ok_or_else(|| Error::shape("not an array of videos"))?;
-    Ok(items
-        .iter()
-        .filter_map(|l| {
-            let video = get(l, "video");
-            let uuid = video.and_then(|v| string(v, "uuid")).filter(|s| !s.is_empty())?;
-            let categories = stream_categories(l, "categories");
-            Some(ChannelVideo {
-                uuid,
-                video_id: video.and_then(|v| uint(v, "id")),
-                livestream_id: uint(l, "id"),
-                title: string(l, "session_title").filter(|s| !s.is_empty()),
-                source: string(l, "source").filter(|s| !s.is_empty()),
-                started_at: string(l, "start_time").filter(|s| !s.is_empty()),
-                created_at: video.and_then(|v| string(v, "created_at")).filter(|s| !s.is_empty()),
-                updated_at: video.and_then(|v| string(v, "updated_at")).filter(|s| !s.is_empty()),
-                duration_ms: uint(l, "duration"),
-                views: uint(l, "views").or_else(|| video.and_then(|v| uint(v, "views"))),
-                viewer_count: uint(l, "viewer_count"),
-                category: categories.first().and_then(|c| c.name.clone()),
-                categories,
-                language: string(l, "language").filter(|s| !s.is_empty()),
-                tags: array(l, "tags").iter().filter_map(|t| t.as_str().map(str::to_owned)).collect(),
-                is_mature: boolean(l, "is_mature"),
-                status: video.and_then(|v| string(v, "status")).filter(|s| !s.is_empty()),
-                is_private: video.and_then(|v| boolean(v, "is_private")),
-                is_pruned: video.and_then(|v| boolean(v, "is_pruned")),
-                is_live: boolean(l, "is_live"),
-                thumbnail_url: None,
-                channel_id: uint(l, "channel_id"),
-                channel_slug: None,
-                channel_user_id: None,
-                channel_name: None,
-                profile_picture: None,
-                channel_bio: None,
-                channel_followers: None,
-                channel_verified: None,
-            })
+    Ok(items.iter().filter_map(parse_v2_video_value).collect())
+}
+
+fn parse_v2_video_value(l: &Value) -> Option<ChannelVideo> {
+    let video = get(l, "video");
+    let uuid = video.and_then(|v| string(v, "uuid")).filter(|s| !s.is_empty())?;
+    let categories = stream_categories(l, "categories");
+    Some(ChannelVideo {
+        uuid,
+        video_id: video.and_then(|v| uint(v, "id")),
+        livestream_id: uint(l, "id"),
+        title: string(l, "session_title").filter(|s| !s.is_empty()),
+        source: string(l, "source").filter(|s| !s.is_empty()),
+        started_at: string(l, "start_time").filter(|s| !s.is_empty()),
+        created_at: video.and_then(|v| string(v, "created_at")).filter(|s| !s.is_empty()),
+        updated_at: video.and_then(|v| string(v, "updated_at")).filter(|s| !s.is_empty()),
+        duration_ms: uint(l, "duration"),
+        views: uint(l, "views").or_else(|| video.and_then(|v| uint(v, "views"))),
+        viewer_count: uint(l, "viewer_count"),
+        category: categories.first().and_then(|c| c.name.clone()),
+        categories,
+        language: string(l, "language").filter(|s| !s.is_empty()),
+        tags: array(l, "tags").iter().filter_map(|t| t.as_str().map(str::to_owned)).collect(),
+        is_mature: boolean(l, "is_mature"),
+        status: video.and_then(|v| string(v, "status")).filter(|s| !s.is_empty()),
+        is_private: video.and_then(|v| boolean(v, "is_private")),
+        is_pruned: video.and_then(|v| boolean(v, "is_pruned")),
+        is_live: boolean(l, "is_live"),
+        thumbnail_url: None,
+        channel_id: uint(l, "channel_id"),
+        channel_slug: None,
+        channel_user_id: None,
+        channel_name: None,
+        profile_picture: None,
+        channel_bio: None,
+        channel_followers: None,
+        channel_verified: None,
+    })
+}
+
+fn parse_web_video_value(item: &Value) -> Option<ChannelVideo> {
+    let nonempty = |s: Option<String>| s.filter(|s| !s.is_empty());
+    let uuid = nonempty(string(item, "id"))?;
+    let channel = get(item, "channel");
+    let cat = get(item, "category");
+    let categories = cat
+        .map(|c| {
+            vec![StreamCategory {
+                id: uint(c, "id"),
+                category_id: None,
+                name: nonempty(string(c, "name")),
+                slug: nonempty(string(c, "slug")),
+                tags: Vec::new(),
+                is_mature: None,
+                is_fallback: None,
+                banner_url: None,
+                icon: None,
+                viewers: None,
+            }]
         })
-        .collect())
+        .unwrap_or_default();
+    let views = uint(item, "viewer_count");
+    Some(ChannelVideo {
+        uuid,
+        video_id: None,
+        livestream_id: None,
+        title: nonempty(string(item, "title")),
+        source: nonempty(string(item, "recording_url")),
+        started_at: nonempty(string(item, "start_time")),
+        created_at: None,
+        updated_at: None,
+        duration_ms: uint(item, "duration").map(|s| s.saturating_mul(1000)),
+        views,
+        viewer_count: views,
+        category: categories.first().and_then(|c| c.name.clone()),
+        categories,
+        language: nonempty(string(item, "language")),
+        tags: Vec::new(),
+        is_mature: boolean(item, "is_mature"),
+        status: nonempty(string(item, "status")),
+        is_private: None,
+        is_pruned: None,
+        is_live: boolean(item, "is_live"),
+        thumbnail_url: get(item, "thumbnail").and_then(|t| nonempty(string(t, "src"))),
+        channel_id: channel.and_then(|c| uint(c, "id")),
+        channel_slug: nonempty(channel.and_then(|c| string(c, "slug"))),
+        channel_user_id: None,
+        channel_name: nonempty(channel.and_then(|c| string(c, "username"))),
+        profile_picture: None,
+        channel_bio: None,
+        channel_followers: None,
+        channel_verified: None,
+    })
 }
 
-/// One past broadcast by uuid (`GET /api/v1/video/<uuid>`, no session).
+/// One past broadcast by channel id and uuid
+/// (`GET web.kick.com/api/v1/channels/<channel_id>/videos/<uuid>`, no session).
 /// **404** when the video is unknown.
-pub fn video_request(endpoints: &Endpoints, uuid: &str) -> Result<Request, Error> {
-    Ok(Request::new(Method::Get, format!("{}/api/v1/video/{}", endpoints.website, segment("uuid", uuid)?)))
+pub fn video_request(endpoints: &Endpoints, channel_id: ChannelId, uuid: &str) -> Result<Request, Error> {
+    Ok(Request::new(
+        Method::Get,
+        web_v1(endpoints, &format!("channels/{}/videos/{}", channel_id.0, segment("uuid", uuid)?)),
+    ))
 }
 
-/// Reads a [`video_request`] answer.
+/// Reads a [`video_request`] answer (or legacy `v1` payload).
 pub fn parse_video(status: u16, body: &str) -> Result<ChannelVideo, Error> {
     let v = http::json(status, body)?;
-    let uuid = string(&v, "uuid").filter(|s| !s.is_empty()).ok_or_else(|| Error::shape("no `uuid`"))?;
-    let ls = get(&v, "livestream");
+    if let Some(data) = get(&v, "data") {
+        return parse_web_video_value(data).ok_or_else(|| Error::shape("no `data.id`"));
+    }
+    parse_v1_video_value(&v)
+}
+
+fn parse_v1_video_value(v: &Value) -> Result<ChannelVideo, Error> {
+    let uuid = string(v, "uuid").filter(|s| !s.is_empty()).ok_or_else(|| Error::shape("no `uuid`"))?;
+    let ls = get(v, "livestream");
     let channel = ls.and_then(|l| get(l, "channel"));
     let user = channel.and_then(|c| get(c, "user"));
     let categories = ls.map(|l| stream_categories(l, "categories")).unwrap_or_default();
     let nonempty = |s: Option<String>| s.filter(|s| !s.is_empty());
     Ok(ChannelVideo {
         uuid,
-        video_id: uint(&v, "id"),
-        livestream_id: uint(&v, "live_stream_id"),
+        video_id: uint(v, "id"),
+        livestream_id: uint(v, "live_stream_id"),
         title: nonempty(ls.and_then(|l| string(l, "session_title"))),
-        source: string(&v, "source").filter(|s| !s.is_empty()),
+        source: string(v, "source").filter(|s| !s.is_empty()),
         started_at: nonempty(ls.and_then(|l| string(l, "start_time"))),
-        created_at: nonempty(string(&v, "created_at")),
-        updated_at: nonempty(string(&v, "updated_at")),
+        created_at: nonempty(string(v, "created_at")),
+        updated_at: nonempty(string(v, "updated_at")),
         duration_ms: ls.and_then(|l| uint(l, "duration")),
-        views: uint(&v, "views"),
+        views: uint(v, "views"),
         viewer_count: ls.and_then(|l| uint(l, "viewer_count")),
         category: categories.first().and_then(|c| c.name.clone()),
         categories,
@@ -1252,9 +1316,9 @@ pub fn parse_video(status: u16, body: &str) -> Result<ChannelVideo, Error> {
             .filter_map(|t| t.as_str().map(str::to_owned))
             .collect(),
         is_mature: ls.and_then(|l| boolean(l, "is_mature")),
-        status: nonempty(string(&v, "status")),
-        is_private: boolean(&v, "is_private"),
-        is_pruned: boolean(&v, "is_pruned"),
+        status: nonempty(string(v, "status")),
+        is_private: boolean(v, "is_private"),
+        is_pruned: boolean(v, "is_pruned"),
         is_live: ls.and_then(|l| boolean(l, "is_live")),
         thumbnail_url: nonempty(ls.and_then(|l| string(l, "thumbnail"))),
         channel_id: ls.and_then(|l| uint(l, "channel_id")),

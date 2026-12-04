@@ -104,7 +104,11 @@ def test_channel_socials_and_links() -> None:
 
 
 def test_channel_videos_and_video() -> None:
-    assert website.channel_videos_request("abc").url == "https://kick.com/api/v2/channels/abc/videos"
+    assert website.channel_videos_request(668).url == "https://web.kick.com/api/v1/channels/668/videos"
+    (p,) = files("website", "channel-videos-web.json")
+    web_videos = website.parse_channel_videos(*response(p))
+    assert len(web_videos) == 2
+    assert web_videos[0]["thumbnail_url"] == "https://example.invalid/asset/1"
     (p,) = files("website", "channel-videos.json")
     videos = website.parse_channel_videos(*response(p))
     assert len(videos) == 3
@@ -114,11 +118,18 @@ def test_channel_videos_and_video() -> None:
         website.parse_channel_videos(*response(p))
     assert e.value.status == 404
 
-    assert website.video_request("u-1").url == "https://kick.com/api/v1/video/u-1"
+    assert website.video_request(668, "u-1").url == "https://web.kick.com/api/v1/channels/668/videos/u-1"
+    (p,) = files("website", "0022-video-web.json")
+    web_video = website.parse_video(*response(p))
+    assert web_video["source"] == "https://example.invalid/asset/3"
+    (p,) = files("website", "web-video-missing")
+    with pytest.raises(KickError) as e:
+        website.parse_video(*response(p))
+    assert e.value.status == 404
     (p,) = files("website", "0018-video")
     video = website.parse_video(*response(p))
     assert video["channel_slug"] == "user0001"
-    (p,) = files("website", "video-missing")
+    (p,) = files("website", "0019-video-missing")
     with pytest.raises(KickError) as e:
         website.parse_video(*response(p))
     assert e.value.status == 404
