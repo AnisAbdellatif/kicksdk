@@ -1,4 +1,7 @@
 # Changelog
+## Unreleased
+### Website API
+- Documented `ChannelVideo::status` values: `public`, `sub_only` (web.kick.com) and `subscriber_only` (legacy, with `is_private: true`); a subscriber-only recording has an empty `source`. Pinned by a test; no new field.
 ## 0.4.0-beta.7
 ### Website API
 - `ChannelVideo` gains `thumbnail_url` (the video's own preview, from `video_request` only: a signed S3 address valid 300 seconds; a list's `thumbnail` is the channel's live preview and is still not read), `video_id`, `created_at`, `updated_at`, `viewer_count`, `categories` (`StreamCategory`), `tags`, `is_mature`, `status`, `is_private`, `is_pruned`, `is_live`, `channel_id`, and from `video_request` `channel_user_id`, `channel_bio`, `channel_followers`, `channel_verified`.

@@ -1132,9 +1132,10 @@ pub struct ChannelVideo {
     pub tags: Vec<String>,
     /// Whether the stream is marked mature.
     pub is_mature: Option<bool>,
-    /// The video's publication status (`status`, `public` in every recording).
+    /// Who may watch (`status`): `public`, `sub_only` (subscribers only; `recording_url` is empty) on `web.kick.com`, or
+    /// `subscriber_only` on the legacy `video_request`. Seen 2026-12-04; a fully private video's value is unrecorded.
     pub status: Option<String>,
-    /// Whether the video is private (legacy).
+    /// Whether the video is restricted (legacy): `true` for subscriber-only videos too, so read [`ChannelVideo::status`] first.
     pub is_private: Option<bool>,
     /// Whether Kick pruned the recording (legacy).
     pub is_pruned: Option<bool>,
