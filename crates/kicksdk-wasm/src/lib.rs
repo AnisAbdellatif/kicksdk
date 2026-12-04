@@ -2208,3 +2208,66 @@ impl WebhookPublicKey {
         verified(&h, &body)
     }
 }
+
+// ---- Generic JSON dispatch (used by Dart web via js_interop) ----------------
+
+fn dispatch_envelope(result: Result<serde_json::Value, kicksdk::dispatch::DispatchError>) -> String {
+    match result {
+        Ok(v) => serde_json::json!({ "ok": v }).to_string(),
+        Err(e) => serde_json::json!({ "error": e }).to_string(),
+    }
+}
+
+fn dispatch_fail(kind: &str, message: impl Into<String>) -> String {
+    serde_json::json!({
+        "error": { "kind": kind, "status": null, "message": message.into() }
+    })
+    .to_string()
+}
+
+fn dispatch_args(args_json: &str) -> Result<serde_json::Value, String> {
+    if args_json.is_empty() {
+        Ok(serde_json::Value::Null)
+    } else {
+        serde_json::from_str(args_json).map_err(|e| format!("arguments: {e}"))
+    }
+}
+
+/// ABI version matching `kicksdk-ffi` (`ABI_VERSION = 1`).
+#[wasm_bindgen(js_name = dispatchAbiVersion)]
+pub fn dispatch_abi_version() -> u32 {
+    1
+}
+
+/// Runs one core function by name with JSON arguments; returns a JSON envelope
+/// (`{"ok": ...}` or `{"error": ...}`).
+#[wasm_bindgen(js_name = dispatchCall)]
+pub fn dispatch_call(name: &str, args_json: &str) -> String {
+    match dispatch_args(args_json) {
+        Ok(args) => dispatch_envelope(kicksdk::dispatch::call(name, &args)),
+        Err(e) => dispatch_fail("call", e),
+    }
+}
+
+/// A realtime session driven through JSON envelopes (`kicksdk::dispatch::SessionHandle`).
+#[wasm_bindgen(js_name = DispatchSession)]
+pub struct DispatchSession(kicksdk::dispatch::SessionHandle);
+
+#[wasm_bindgen(js_class = DispatchSession)]
+impl DispatchSession {
+    /// Creates a session for the feeds in `channels_json` (a JSON list of strings).
+    #[wasm_bindgen(constructor)]
+    pub fn new(channels_json: &str) -> Result<DispatchSession, JsValue> {
+        let channels: Vec<String> =
+            serde_json::from_str(channels_json).map_err(|e| type_error(&format!("channels: {e}")))?;
+        Ok(DispatchSession(kicksdk::dispatch::SessionHandle::new(channels)))
+    }
+
+    /// Calls a session method by name; returns a JSON envelope.
+    pub fn call(&mut self, method: &str, args_json: &str) -> String {
+        match dispatch_args(args_json) {
+            Ok(args) => dispatch_envelope(self.0.call(method, &args)),
+            Err(e) => dispatch_fail("call", e),
+        }
+    }
+}

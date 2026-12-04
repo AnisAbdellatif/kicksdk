@@ -8,8 +8,15 @@ import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
 
+import 'exception.dart';
+
+export 'exception.dart' show KickException;
+
 /// The ABI this package was written against.
 const abiVersion = 1;
+
+/// Maximum milliseconds a `Duration` holds without losing precision.
+const maxDurationMs = 0x7fffffffffffffff ~/ 1000;
 
 @Native<Uint32 Function()>(symbol: 'kicksdk_abi_version')
 external int _abiVersion();
@@ -29,20 +36,10 @@ external void _sessionFree(Pointer<Void> session);
 @Native<Void Function(Pointer<Utf8>)>(symbol: 'kicksdk_free_string')
 external void _freeString(Pointer<Utf8> s);
 
-/// Kick answered with an error, or a call could not be made.
-class KickException implements Exception {
-  /// `status`, `shape`, `json`, `invalid`, `webhook`, `call` or `panic`.
-  final String kind;
-
-  /// Kick's HTTP status, for `status`.
-  final int? status;
-  final String message;
-
-  KickException(this.kind, this.status, this.message);
-
-  @override
-  String toString() => 'KickException($kind${status == null ? '' : ' $status'}): $message';
-}
+/// No-op on native platforms (the FFI library is loaded lazily).
+///
+/// On the web, loads `kicksdk-wasm` before calling into the core.
+Future<void> init([Object? moduleOrUrl, Object? wasmModuleOrUrl]) async {}
 
 var _checked = false;
 

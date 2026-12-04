@@ -311,3 +311,19 @@ test('website gamification level and streak', () => {
   assert.equal(streak.can_recharge, true);
   assert.equal(streak.cells.length, 1);
 });
+
+test('dispatchCall and DispatchSession match kicksdk-ffi envelopes', () => {
+  assert.equal(sdk.dispatchAbiVersion(), 1);
+  const ok = JSON.parse(sdk.dispatchCall('content.emote_url', JSON.stringify({ id: '7' })));
+  assert.equal(ok.ok, 'https://files.kick.com/emotes/7/fullsize');
+  const err = JSON.parse(sdk.dispatchCall('website.parse_channel', JSON.stringify({ status: 404, body: '{}' })));
+  assert.equal(err.error.kind, 'status');
+  assert.equal(err.error.status, 404);
+  const bad = JSON.parse(sdk.dispatchCall('content.emote_url', 'not json'));
+  assert.equal(bad.error.kind, 'call');
+
+  const s = new sdk.DispatchSession(JSON.stringify(['chatrooms.1.v2']));
+  const open = JSON.parse(s.call('open', JSON.stringify({ token: 't', now: 0 })));
+  assert.equal(open.ok[0].action, 'send');
+  s.free();
+});

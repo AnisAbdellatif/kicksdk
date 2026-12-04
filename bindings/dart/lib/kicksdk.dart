@@ -5,4 +5,4 @@
 library;
 
 export 'src/api.dart';
-export 'src/native.dart' show KickException;
+export 'src/native.dart' if (dart.library.js_interop) 'src/web.dart' show KickException, init;

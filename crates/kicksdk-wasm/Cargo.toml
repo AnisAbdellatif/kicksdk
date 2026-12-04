@@ -13,7 +13,7 @@ authors.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-kicksdk.workspace = true
+kicksdk = { workspace = true, features = ["dispatch"] }
 serde.workspace = true
 # Objects inside Kick's data (a ban record, an event's raw data) keep
 # Kick's key order in JS, as they always have.

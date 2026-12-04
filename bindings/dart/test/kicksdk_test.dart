@@ -17,6 +17,10 @@ List<File> files(String dir, [String part = '']) => Directory.fromUri(
 }
 
 void main() {
+  test('init is a no-op on native platforms', () async {
+    await init();
+  });
+
   test('events are typed; unknown ones kept by name', () {
     final host = Events.parse(r'App\Events\StreamHostEvent', '{"host_username":"A","number_viewers":3}');
     expect(host, containsPair('type', 'host'));

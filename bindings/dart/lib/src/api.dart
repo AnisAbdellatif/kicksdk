@@ -5,7 +5,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'native.dart' as native;
+import 'native.dart' if (dart.library.js_interop) 'web.dart' as native;
 
 typedef Json = Map<String, dynamic>;
 
@@ -160,7 +160,7 @@ class Backoff {
 
   // The most milliseconds a Duration holds (it counts microseconds in an
   // int); terminal waits saturate here, where the core's saturate at 2^64-1.
-  static const _maxMs = 0x7fffffffffffffff ~/ 1000;
+  static const _maxMs = native.maxDurationMs;
 
   /// How long to wait before the next attempt; the one after waits longer.
   Duration next() {
