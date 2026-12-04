@@ -340,6 +340,19 @@ fn channel_videos_are_read() {
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].uuid, "u");
 
+    // Fixtures anonymize `status`, so the access values are pinned inline (seen on a live channel, 2026-12-04).
+    let web = r#"{"data":[
+        {"id":"a","status":"public","recording_url":"https://example.invalid/m.m3u8"},
+        {"id":"b","status":"sub_only","recording_url":""}]}"#;
+    let items = website::parse_channel_videos(200, web).unwrap();
+    assert_eq!(items[0].status.as_deref(), Some("public"));
+    assert_eq!(items[1].status.as_deref(), Some("sub_only"));
+    assert_eq!(items[1].source, None);
+    let legacy = r#"{"uuid":"c","is_private":true,"status":"subscriber_only"}"#;
+    let item = website::parse_video(200, legacy).unwrap();
+    assert_eq!(item.status.as_deref(), Some("subscriber_only"));
+    assert_eq!(item.is_private, Some(true));
+
     let video_files = named("website", "0018-video");
     assert_eq!(video_files.len(), 1);
     let (status, body) = response(&video_files[0]);
