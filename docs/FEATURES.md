@@ -19,11 +19,11 @@ section 2 the feature inventory, section 3 the Kick→Twitch mapping.
 | 7 | **Lenient parse, strict types.** `lenient.rs` reads a field or `None`; numbers as strings tolerated; `Option` fields; public enums/structs `#[non_exhaustive]`; unknown events → `Unknown { name }`, never an error. | `lenient.rs`, `events.rs` | Yes |
 | 8 | **Typed IDs** (`UserId`, `ChannelId`, `ChatroomId`). | `ids.rs` | Yes; Twitch ids are strings, so a string newtype |
 | 9 | **`Page<T>` + cursor** for pagination; driver loops (`fetchAllFollowed`). | `public_api.rs` | Yes (Helix `pagination.cursor`) |
-| 10 | **Realtime `Session` state machine.** Inputs `open/receive/tick/refresh/closed(now)`, output `Vec<Action>`; `deadline()`; `is_connected/is_subscribed`. | `realtime/session.rs` | Yes, one per transport |
+| 10 | **Realtime `Session` state machine.** Timed inputs `open/receive/tick/refresh(now_ms)`, plus `closed()`; output `Vec<Action>`; `deadline()` is milliseconds; `is_connected/is_subscribed`. | `realtime/session.rs` | Yes, one per transport |
 | 11 | **`Action` enum**: `Send`, `Close{code,reason,terminal,retry_after_ms}`, `RefreshToken`, `Connected`, `Subscribed`, `Unsubscribed`, `SubscribeFailed{temporary}`, `Event{channel,name,data,event}`. | same | Yes, reuse the shape |
 | 12 | **`Backoff`**: host-owned reconnect delay, random supplied by host, escalates on terminal closes. `retry_after_ms(code)` classifies close codes. | `realtime/backoff.rs` | Yes; new code table |
 | 13 | **Typed event enum** (`KickEvent`) parsed from `(name, data)`. | `events.rs` | Yes (`TwitchEvent`) |
-| 14 | **Webhook verify** with explicit `Freshness` (`Within{now}` / `Skip`), `Headers::from_pairs`, `PublicKey`, then `parse(type, body)`. Body verified as raw bytes. | `webhooks.rs` | Pattern yes; algorithm differs (HMAC-SHA256, see 3) |
+| 14 | **Webhook verify** with explicit `Freshness` (`Freshness::at(now_secs)` / `Skip`; custom `Within { now, tolerance_secs }` uses Unix seconds), `Headers::from_pairs`, `PublicKey`, then `parse(type, body)`. Body verified as raw bytes. | `webhooks.rs` | Pattern yes; algorithm differs (HMAC-SHA256, see 3) |
 | 15 | **Secret hygiene**: `Debug` hides tokens; `Serialize` keeps them. | all token types | Yes |
 | 16 | **`dispatch` module**: every function by name, JSON in/out; sessions by method name. C ABI, Python, Dart sit on it for free. | `dispatch.rs` | Yes, biggest leverage |
 | 17 | **Hand-written typed bindings** where needed: Wasm, Elixir NIF (`DirtyCpu` twin above 4 KiB, string-key terms). | `kicksdk-wasm`, `kicksdk-nif` | Yes |
@@ -67,7 +67,7 @@ Layout of the workspace: `crates/kicksdk` (core), `-wasm`, `-nif`, `-ffi`
 | `drops` | `claims_request` (`ClaimFilter`), `parse_claims`, `update_claims_request` |
 | common | `parse_done` for empty-body success |
 
-### 2.4 `website` (kick.com/api, unofficial, used by Kick's frontend)
+### 2.4 `website` (kick.com/api and web.kick.com/api/v1, unofficial, used by Kick's frontend)
 - Anonymous: `channel_request`/`parse_channel` (chatroom id, live state, followers, `playback_url`), `history_request` (chat history + pin), `channel_user_request` (user card), `search_request`, `chatroom_settings_request` (rules/modes), `emotes_request`, `channel_links_request`, `channel_videos_request`/`video_request` (past broadcasts, `ChannelVideo`), `rewards_request` (channel-points rewards), `current_viewers_request` (many streams at once), `featured_request`, `similar_request`, `thumbnail_url`
 - With viewer `session_token`: `me_request` (`can_moderate`), `user_request`, `followed_request` (+ JS `fetchAllFollowed`), `follow_request`/`unfollow_request`, `send_request` (+ `ReplyTarget`), `ban/timeout/unban/delete_message/pin/unpin_request`, `sidebar_request`, `level_request`, `streak_request`, `points_request`, `redeem_request`, `challenges_request`/`claim_challenge_request`, generic `session_request` + `parse_json` escape hatch
 - Not possible: email/password login (blocked by Kasada, KICK.md §5.4.1)
@@ -109,17 +109,17 @@ snake_case as the platform writes them.
 
 | Kick | Twitch equivalent | Notes |
 |---|---|---|
-| `public_api` (api.kick.com) | **Helix** (`api.twitch.tv/helix`) | Needs `Client-Id` header on every request: add to `Request` builders or a `Credentials` arg |
+| `public_api` (api.kick.com) | **Helix** (`api.twitch.tv/helix`) | Needs `Client-Id` matching the token's client ID. [Create EventSub subscriptions](https://dev.twitch.tv/docs/api/reference/eventsub) with a user access token for WebSocket (and required scopes when applicable), or an app access token for webhooks (after prior user authorization when required) |
 | `oauth` (PKCE, auth code) | `id.twitch.tv/oauth2`: auth code, **implicit, device code, client credentials**, validate endpoint | Twitch has no PKCE requirement; add device-code flow; `Scope` list is larger and dotted (`channel:read:subscriptions`) |
 | `AppToken` | App access token (client credentials) | same shape |
-| `webhooks` (RSA, 5 min) | **EventSub webhook** (HMAC-SHA256 over `id+timestamp+body`, 10 min window, challenge/revocation/notification message types) | keep `Freshness`; swap `PublicKey` for a shared secret; add challenge reply |
-| `realtime` Centrifugo (unofficial) | **EventSub WebSocket** (official: `welcome` w/ `session_id`, `keepalive_timeout`, `session_reconnect`, `revocation`) and **IRC chat** (`wss://irc-ws.chat.twitch.tv`, anonymous `justinfan`) | Two sessions, both fit `Session`/`Action`. EventSub WS subscriptions are created over HTTP after `welcome`, so `Action` needs a "create subscription" kind (or a `Send`-like `Request` action) |
+| `webhooks` (RSA, 5 min) | **EventSub webhook** (`notification`, `webhook_callback_verification`, `revocation`) | Core stays sans-I/O. Host verifies HMAC-SHA256 over the message ID header value + timestamp header value + exact raw body and verifies 10-minute freshness before processing or responding; after verification, return the challenge as the plain-text response body. Atomically [deduplicate verified notifications](https://dev.twitch.tv/docs/eventsub/#handling-duplicate-events) by message ID before side effects, with state shared across receivers for the same subscriptions; delivery is not exactly once |
+| `realtime` Centrifugo (unofficial) | **EventSub WebSocket** (`session_welcome`, `session_keepalive`, `session_reconnect`, `revocation`) and **IRC chat** (`wss://irc-ws.chat.twitch.tv`, anonymous `justinfan`) | On a fresh socket's `session_welcome`, including after an unplanned disconnect, create subscriptions over HTTP with its session ID and honor `keepalive_timeout_seconds`. For a directed [`session_reconnect`](https://dev.twitch.tv/docs/eventsub/handling-websocket-events/#reconnect-message), immediately open the exact `reconnect_url`, keep the old socket active until the new socket's welcome, then close the old socket; subscriptions transfer, so do not create them again |
 | `events::KickEvent` | `TwitchEvent` from EventSub notifications + IRC `PRIVMSG`, `USERNOTICE`, `CLEARCHAT`, `CLEARMSG`, `ROOMSTATE`, `NOTICE` | IRC needs a tag parser (new, small) |
 | `content` emote tokens | IRC `emotes` tag ranges / EventSub `fragments` | different input, same `Part` output |
-| `website` (unofficial) | mostly **not needed**; GQL (`gql.twitch.tv`) is the unofficial analogue, avoid for v1 | Biggest scope reduction: Helix covers most of it |
+| `website` (unofficial) | mostly **not needed**; Kick video list/detail map to [`GET /helix/videos?user_id=…` and `GET /helix/videos?id=…`](https://dev.twitch.tv/docs/api/reference/videos); GQL (`gql.twitch.tv`) is the unofficial analogue, avoid for v1 | Biggest scope reduction: Helix covers most SDK operations |
 | `chat::send_request` (user/bot) | `POST /chat/messages` | reply via `reply_parent_message_id` |
 | `moderation` | `/moderation/bans`, `/moderation/chat`, `/moderation/blocked_terms` ... | |
-| `rewards`/redemptions | `/channel_points/custom_rewards`, `/redemptions` | close 1:1 |
+| `rewards`/redemptions | [`/channel_points/custom_rewards` and `/channel_points/custom_rewards/redemptions`](https://dev.twitch.tv/docs/api/reference/channel-points) | Redemption `GET` requires `broadcaster_id`, `reward_id`, and either `id` or `status`; `PATCH` requires query `broadcaster_id`, `reward_id`, `id` plus body `status`. Kick can omit `reward_id` to list across rewards; Twitch has no equivalent single call. |
 | `ads` | `/channels/ads`, `/channels/commercial`, `snooze` | |
 | `drops` | `/entitlements/drops` | |
 | `channels::update_request` | `PATCH /channels` | |
@@ -129,6 +129,6 @@ snake_case as the platform writes them.
 | `Backoff`/close codes | EventSub WS close codes 4000-4007; IRC `RECONNECT` | new `retry_after_ms` table |
 | Typed ids | string ids | `UserId` as string newtype |
 
-Twitch-only features Kick lacks: clips, polls/predictions create/end, raids
-start, shield mode, whispers, EventSub conduits, chat settings, emote/badge
-catalogs, schedule, teams, VODs/videos API.
+Twitch operations without equivalents among this SDK's current Kick operations:
+clips; polls/predictions create/end; raid start; shield mode; whispers;
+EventSub conduits; chat-settings updates; badge catalog lookup; schedule; teams.
