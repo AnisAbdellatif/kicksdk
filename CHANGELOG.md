@@ -1,7 +1,10 @@
 # Changelog
-## Unreleased
+## 0.4.0-beta.8
 ### Website API
+- Switched past broadcasts (`channel_videos_request`, `fetchChannelVideos` across all bindings) to `web.kick.com/api/v1/channels/<id>/videos`, taking numeric `channel_id` (`int` in Dart).
 - Documented `ChannelVideo::status` values: `public`, `sub_only` (web.kick.com) and `subscriber_only` (legacy, with `is_private: true`); a subscriber-only recording has an empty `source`. Pinned by a test; no new field.
+### Dart & WebAssembly
+- Added the Dart WebAssembly backend (`web.dart` with `init()`) backed by `kicksdk-wasm` dispatch sessions, and shared `KickException` across native and web.
 ## 0.4.0-beta.7
 ### Website API
 - `ChannelVideo` gains `thumbnail_url` (the video's own preview, from `video_request` only: a signed S3 address valid 300 seconds; a list's `thumbnail` is the channel's live preview and is still not read), `video_id`, `created_at`, `updated_at`, `viewer_count`, `categories` (`StreamCategory`), `tags`, `is_mature`, `status`, `is_private`, `is_pruned`, `is_live`, `channel_id`, and from `video_request` `channel_user_id`, `channel_bio`, `channel_followers`, `channel_verified`.
