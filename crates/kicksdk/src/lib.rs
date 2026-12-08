@@ -24,6 +24,8 @@
 //! - [`realtime`]: the chat feed: where to connect, the guest token, and a
 //!   [`Session`](realtime::Session) state machine for Kick's Centrifugo
 //!   protocol.
+//! - [`viewer`]: the presence socket that makes a player count as a viewer,
+//!   and finding the client token it needs in Kick's web bundle.
 //! - [`events`]: Kick's chat-feed events, typed.
 //! - [`content`]: chat message text, with its `[emote:id:name]` tokens.
 //! - [`webhooks`]: the official webhooks: headers, signature and bodies.
@@ -49,6 +51,7 @@ mod lenient;
 pub mod oauth;
 pub mod public_api;
 pub mod realtime;
+pub mod viewer;
 #[cfg(feature = "webhooks")]
 pub mod webhooks;
 pub mod website;

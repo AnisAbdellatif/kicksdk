@@ -192,9 +192,10 @@ fn endpoints(json: &[u8]) -> NifResult<Endpoints> {
             "id" => Endpoints::with_id,
             "website" => Endpoints::with_website,
             "realtime" => Endpoints::with_realtime,
+            "viewer" => Endpoints::with_viewer,
             other => {
                 return Err(argument_error(format!(
-                    "endpoints: unknown key `{other}` (expected api, id, website, realtime)"
+                    "endpoints: unknown key `{other}` (expected api, id, website, realtime, viewer)"
                 )));
             }
         };

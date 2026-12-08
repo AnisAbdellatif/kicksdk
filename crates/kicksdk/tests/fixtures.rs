@@ -680,3 +680,69 @@ fn recommendations_are_read() {
     let (status, body) = response(&named("website", "recommendations-unauthorized")[0]);
     assert!(website::parse_sidebar(status, &body).is_err());
 }
+
+#[test]
+fn viewer_token_is_found_in_a_recorded_page_and_script() {
+    let page = read(&named("viewer", "0000-page")[0]);
+    let urls = kicksdk::viewer::bundle_urls(page["response"]["body"].as_str().unwrap());
+    // The extension's script and the stylesheet-free list: Kick's own scripts only, each once.
+    assert!(urls.len() >= 2 && urls.iter().all(|u| u.starts_with("https://assets.kick.com/main/_next/static/chunks/")));
+    assert!(urls.windows(2).all(|w| w[0] != w[1]));
+    // The one that has the token is among them, and gives it up (its value is blanked in the recording).
+    let bundle = read(&named("viewer", "0001-bundle")[0]);
+    assert!(urls.contains(&bundle["request"]["url"].as_str().unwrap().to_owned()));
+    let token = kicksdk::viewer::find_client_token(bundle["response"]["body"].as_str().unwrap());
+    assert_eq!(token.as_deref(), Some("0".repeat(64).as_str()));
+    // The other scripts, a page's own `NEXT_PUBLIC_` keys among them, are not mistaken for it.
+    assert_eq!(
+        kicksdk::viewer::find_client_token(
+            "NEXT_PUBLIC_BASE_WEBSOCKET_URL:n.z.string().optional().default(\"https://websockets.kick.com\")"
+        ),
+        None
+    );
+}
+
+#[test]
+fn viewer_token_and_watch_answers_are_read() {
+    let (status, body) = response(&named("viewer", "0002-token")[0]);
+    assert_eq!(kicksdk::viewer::parse_token(status, &body).unwrap(), "[redacted]");
+    let (status, body) = response(&named("viewer", "0003-info")[0]);
+    let w = kicksdk::viewer::parse_watch(status, &body).unwrap();
+    assert_eq!((w.channel_id.0, w.livestream_id), (900000001, 900000002));
+    assert_eq!(w.livestream_uuid, "00000000-0000-4000-8000-000000000001");
+}
+
+/// The web player's socket, replayed: the session sends, at the same moments,
+/// what the player sent, and a pong keeps it alive.
+#[test]
+fn viewer_session_replays_the_recorded_socket() {
+    use kicksdk::viewer::{Action, Session, Watch};
+    let path = named("viewer", "socket")[0].clone();
+    let lines: Vec<Value> =
+        fs::read_to_string(path).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let frame = |l: &Value| serde_json::from_str::<Value>(l["frame"].as_str().unwrap()).unwrap();
+    let watch =
+        Watch::new(kicksdk::ids::ChannelId(900000001), 900000002, "00000000-0000-4000-8000-000000000001").unwrap();
+    let mut session = Session::new(watch);
+    let (mut sent, mut recorded) = (Vec::new(), Vec::new());
+    for (i, l) in lines.iter().enumerate() {
+        let ms = l["ms"].as_u64().unwrap();
+        let actions = match (l["direction"].as_str().unwrap(), i) {
+            ("out", 0) => session.open(ms),
+            ("out", _) => session.tick(ms),
+            _ => session.receive(l["frame"].as_str().unwrap()),
+        };
+        if l["direction"] == "out" {
+            recorded.push(frame(l));
+        }
+        for a in actions {
+            match a {
+                Action::Send { text } => sent.push(serde_json::from_str::<Value>(&text).unwrap()),
+                other => panic!("unexpected {other:?}"),
+            }
+        }
+    }
+    // `open` sends two frames (the watch event and the first handshake), which the
+    // recording lists as two lines; every later line is one tick's frame.
+    assert_eq!(sent, recorded);
+}

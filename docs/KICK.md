@@ -777,6 +777,57 @@ Permanent bans far outnumber timeouts (659 against 6). Deleted messages
 name only the message id: the text has to come from the chat log.
 *(the rows without counts: client, BetterChat)*
 
+### 6.5 Viewer presence (recorded 2026-12-08, `fixtures/viewer/`)
+Kick's live viewer count is not made from video fetches. The web player opens a
+second socket next to the video, says which livestream it is watching and keeps
+it alive; a player that only pulls HLS (a native app, say) is never counted.
+Recorded from a browser session on a live channel (a HAR, anonymized and
+trimmed to what kicksdk reads; **not** made by `tools/record-realtime.mjs`):
+
+1. `GET https://kick.com/api/v2/channels/<slug>/info`: the same shape as
+   `/channels/<slug>` plus `livestream.vod_id`, the livestream's **UUID**. The
+   plain `/channels/<slug>` answer has no `vod_id` (checked 2026-12-08).
+   `web.kick.com/api/v1/channels/<slug>/livestream` gives the UUID too, as
+   `data.livestream.id`.
+2. `GET https://websockets.kick.com/viewer/v1/token` with
+   `X-CLIENT-TOKEN: <client token>`, `Origin: https://kick.com`, no cookie,
+   no login: `{"data":{"token":"…"},"message":"OK"}`.
+3. `wss://websockets.kick.com/viewer/v1/connect?token=<token>`, `Origin:
+   https://kick.com`. Frames sent, JSON text:
+   - at open, once: `{"type":"user_event","data":{"message":{"name":
+     "tracking.user.watch.livestream","channel_id":<n>,"livestream_id":<n>,
+     "vod_id":"<uuid>"}}}`
+   - at open, then every 15 s: `{"type":"channel_handshake","data":{"message":
+     {"channelId":"<n>"}}}` (a string here, a number above)
+   - every 30 s: `{"type":"ping"}`, answered `{"type":"pong"}` (~200 ms later)
+
+   The recording lasts 30 s, so the 15 s and 30 s periods are read from three
+   handshakes and one ping. Nothing else was sent or received.
+
+**The client token** is a constant in Kick's own JavaScript: the default of
+the `NEXT_PUBLIC_WEBSOCKET_CLIENT_TOKEN` setting, in a chunk the channel page
+lists (`…/_next/static/chunks/<hash>.js`, 64 hex characters on 2026-12-08;
+the file name changes with every deploy, the key name did not). The same
+setting block names `NEXT_PUBLIC_WEBSOCKET_CONNECTION_URL`
+(`wss://websockets.kick.com/viewer/v1/connect`). kicksdk embeds nothing:
+`viewer::bundle_urls` lists a page's scripts (only `https` on `kick.com` and its
+subdomains, because the host fetches them) and `viewer::find_client_token`
+reads the value after the key. Checked live 2026-12-08: a plain client with a
+`Viewmux/1.0` User-Agent gets the page (200, 96 scripts), one script holds the
+key, and the token endpoint answers 200 to it. A 401/403 from the token
+endpoint is read as "stale": look again. If Kick moves the value out of the
+bundle, the lookup fails with "no presence client token" and a caller can
+pass its own.
+
+**What this is for.** One socket per stream a person is actually watching, open
+while it plays. kicksdk offers no loop, no way to run several, and a session
+sends only what the recorded player sent. A viewer count, KickTracker's and
+the creator payouts that follow it, is meant to be people.
+
+**Not known:** whether Kick counts a presence socket with no logged-in session
+the same as a signed-in one (the recording had none), and whether watch time
+for Drops accrues from this socket.
+
 ## 7. Identities, names and images
 
 - **Ids differ per object**: a channel has a **user id**

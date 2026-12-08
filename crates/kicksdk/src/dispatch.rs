@@ -49,7 +49,7 @@
 use crate::http::{Endpoints, Error, Method};
 use crate::ids::{ChannelId, ChatroomId, UserId};
 use crate::public_api::{ads, channels, chat, drops, moderation, rewards};
-use crate::{content, events, public_api, realtime, website};
+use crate::{content, events, public_api, realtime, viewer, website};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
@@ -709,6 +709,37 @@ pub fn call(name: &str, args: &Value) -> Out {
             let (s, b) = a.status_body()?;
             ok(website::parse_streak(s, b))
         }
+        "viewer.page_request" => ok(viewer::page_request(&a.endpoints()?, a.str("slug")?)),
+        "viewer.watch_request" => ok(viewer::watch_request(&a.endpoints()?, a.str("slug")?)),
+        "viewer.parse_watch" => {
+            let (s, b) = a.status_body()?;
+            ok(viewer::parse_watch(s, b))
+        }
+        "viewer.bundle_urls" => to(viewer::bundle_urls(a.str("html")?)),
+        "viewer.find_client_token" => to(viewer::find_client_token(a.str("js")?)),
+        "viewer.token_request" => ok(viewer::token_request(&a.endpoints()?, a.str("client_token")?)),
+        "viewer.parse_token" => {
+            let (s, b) = a.status_body()?;
+            ok(viewer::parse_token(s, b))
+        }
+        "viewer.connect_url" => ok(viewer::connect_url(&a.endpoints()?, a.str("token")?)),
+        "viewer.open" => {
+            let watch = viewer::Watch::new(
+                ChannelId(a.u64("channel_id")?),
+                a.u64("livestream_id")?,
+                a.str("livestream_uuid")?,
+            )?;
+            let (state, actions) = viewer::open(watch, a.u64("now")?);
+            to(serde_json::json!({ "state": state, "actions": actions }))
+        }
+        "viewer.receive" => {
+            let (state, actions) = viewer::receive(a.de("state")?, a.str("text")?);
+            to(serde_json::json!({ "state": state, "actions": actions }))
+        }
+        "viewer.tick" => {
+            let (state, actions) = viewer::tick(a.de("state")?, a.u64("now")?);
+            to(serde_json::json!({ "state": state, "actions": actions }))
+        }
         "hls.parse_master" => ok(Ok(crate::hls::parse_master(a.str("base")?, a.str("playlist")?))),
         "hls.rewrite_prefetch" => ok(Ok(crate::hls::rewrite_prefetch(a.str("base")?, a.str("playlist")?))),
         "website.search_request" => ok(website::search_request(&a.endpoints()?, a.str("query")?)),
@@ -1057,6 +1088,17 @@ pub const FUNCTIONS: &[&str] = &[
     "website.parse_channel_videos",
     "website.video_request",
     "website.parse_video",
+    "viewer.page_request",
+    "viewer.watch_request",
+    "viewer.parse_watch",
+    "viewer.bundle_urls",
+    "viewer.find_client_token",
+    "viewer.token_request",
+    "viewer.parse_token",
+    "viewer.connect_url",
+    "viewer.open",
+    "viewer.receive",
+    "viewer.tick",
     "hls.parse_master",
     "hls.rewrite_prefetch",
     "website.thumbnail_url",

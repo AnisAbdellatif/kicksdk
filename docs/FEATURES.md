@@ -13,7 +13,7 @@ section 2 the feature inventory, section 3 the Kick→Twitch mapping.
 | 1 | **Sans-I/O core.** No sockets, no clock, no sleep. Time is a `now: u64` ms argument. | whole core | Yes, the whole point |
 | 2 | **Builder + parser pairs.** `x_request(endpoints, token, args) -> Request`, `parse_x(status, body) -> Result<T, Error>`. Builders that can refuse return `Result`. | `public_api`, `website`, `oauth` | Yes |
 | 3 | **`Request`** = method, url, headers, body. `Debug` redacts `authorization`, `client_secret`. | `http.rs` | Yes |
-| 4 | **`Endpoints`** = overridable base URLs (`api`, `id`, `website`, `realtime`), `with_*` builders. Every builder takes one. | `http.rs` | Yes (`helix`, `id`, `eventsub`, `irc`) |
+| 4 | **`Endpoints`** = overridable base URLs (`api`, `id`, `website`, `realtime`, `viewer`), `with_*` builders. Every builder takes one. | `http.rs` | Yes (`helix`, `id`, `eventsub`, `irc`) |
 | 5 | **`Error`** keeps the HTTP status; `status()`, `is_rate_limited()`. Distinguishes "platform said 429" from "shape changed". | `http.rs` | Yes |
 | 6 | **Input validation in builders**: empty/`.`/`..` path segments, control chars in tokens, batch-size caps, length caps (constants exported: `BATCH`, `MAX_CHARACTERS`, ...). | `public_api*` | Yes, new limits per Twitch docs |
 | 7 | **Lenient parse, strict types.** `lenient.rs` reads a field or `None`; numbers as strings tolerated; `Option` fields; public enums/structs `#[non_exhaustive]`; unknown events → `Unknown { name }`, never an error. | `lenient.rs`, `events.rs` | Yes |
@@ -91,13 +91,16 @@ Layout of the workspace: `crates/kicksdk` (core), `-wasm`, `-nif`, `-ffi`
 ### 2.9 `hls`
 `parse_master`, `rewrite_prefetch`, `HlsVariant` (playlist handling for the live stream).
 
+### 2.9a `viewer` (presence, unofficial)
+`page_request`, `bundle_urls`, `find_client_token` (the client token, found in Kick's own scripts at run time), `watch_request`/`parse_watch` → `Watch`, `token_request`/`parse_token`, `connect_url`, and the `Session` state machine (`open/receive/tick`, `Action::{Send, Close}`; as plain data in dispatch: `viewer.open/receive/tick` carry the state as JSON). Drivers: `connectViewer` (JS, Dart). KICK.md §6.5.
+
 ### 2.10 Per-language surface
 | Language | Package | Mechanism | Extra driver / helpers |
 |---|---|---|---|
 | Rust | `kicksdk` | crate | none (host owns I/O) |
-| JS/TS | `kicksdk-js` | Wasm | `init`, `connectChat`, `fetchAllFollowed`, `newPkce`, `newState`, `REQUIRED_ORIGIN`, `.d.ts` |
-| Python | `kicksdk-py` (`import kicksdk`) | PyO3 over `dispatch` | modules mirror Rust (`oauth`, `public_api`, `chat`, `moderation`, `rewards`, `ads`, `drops`, `channels`, `website`, `realtime`, `events`, `content`, `webhooks`), `aio.connect_chat` (httpx + websockets; queue/overflow/`max_refusals`) |
-| Dart/Flutter | `kicksdk` | `dart:ffi` over C ABI + build hook; `web.dart` Wasm backend | `connectChat`, `KickException` |
+| JS/TS | `kicksdk-js` | Wasm | `init`, `connectChat`, `connectViewer`, `discoverViewerClientToken`, `fetchAllFollowed`, `newPkce`, `newState`, `REQUIRED_ORIGIN`, `.d.ts` |
+| Python | `kicksdk-py` (`import kicksdk`) | PyO3 over `dispatch` | modules mirror Rust (`oauth`, `public_api`, `chat`, `moderation`, `rewards`, `ads`, `drops`, `channels`, `website`, `realtime`, `viewer`, `events`, `content`, `webhooks`), `aio.connect_chat` (httpx + websockets; queue/overflow/`max_refusals`) |
+| Dart/Flutter | `kicksdk` | `dart:ffi` over C ABI + build hook; `web.dart` Wasm backend | `connectChat`, `connectViewer`, `discoverViewerClientToken`, `KickException` |
 | Elixir | `kicksdk` | NIF (rustler_precompiled) | modules mirror Rust, `Realtime` session process |
 | C | `kicksdk-ffi` | 6 functions + header | JSON in/out |
 

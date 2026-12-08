@@ -425,4 +425,17 @@ void main() {
     expect(() => Events.parse('x', Object()), throwsA(isA<JsonUnsupportedObjectError>()));
     expect(() => Website.historyRequest(-1), throwsA(isA<KickException>().having((e) => e.kind, 'kind', 'call')));
   });
+
+  test('a viewer session sends what Kick expects, in order', () {
+    const uuid = '00000000-0000-4000-8000-000000000001';
+    var out = Viewer.open(900000001, 900000002, uuid, 0);
+    final sent = (out['actions'] as List).cast<Map>().map((a) => jsonDecode(a['text'] as String) as Map).toList();
+    expect(((sent[0]['data'] as Map)['message'] as Map)['vod_id'], uuid);
+    expect(sent[1]['type'], 'channel_handshake');
+    out = Viewer.tick(out['state'] as Map<String, Object?>, 15001);
+    expect(jsonDecode(((out['actions'] as List).single as Map)['text'] as String)['type'], 'channel_handshake');
+    out = Viewer.tick(out['state'] as Map<String, Object?>, 30002);
+    // The ping is due first, then the handshake that came due a moment before.
+    expect(jsonDecode(((out['actions'] as List).first as Map)['text'] as String)['type'], 'ping');
+  });
 }

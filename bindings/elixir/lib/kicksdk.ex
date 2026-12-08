@@ -44,7 +44,7 @@ defmodule Kicksdk do
 
   Every builder takes an optional `endpoints` map last, to point any part of
   Kick somewhere else (a simulator, a proxy): `%{api: …, id: …, website: …,
-  realtime: …}`, any subset, keys as atoms or strings (`nil` for Kick's
+  realtime: …, viewer: …}`, any subset, keys as atoms or strings (`nil` for Kick's
   own). Any other key raises, even with a `nil` value, and so does a struct:
   a typo must not quietly send the request to kick.com.
 

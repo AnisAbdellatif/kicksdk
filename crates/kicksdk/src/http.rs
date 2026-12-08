@@ -35,6 +35,13 @@ pub struct Endpoints {
     pub website: String,
     /// The realtime endpoints: `https://web.kick.com/api/v1/realtime`.
     pub realtime: String,
+    /// The viewer presence service: `https://websockets.kick.com/viewer/v1`.
+    #[serde(default = "default_viewer")]
+    pub viewer: String,
+}
+
+fn default_viewer() -> String {
+    "https://websockets.kick.com/viewer/v1".into()
 }
 
 impl Default for Endpoints {
@@ -44,6 +51,7 @@ impl Default for Endpoints {
             id: "https://id.kick.com".into(),
             website: "https://kick.com".into(),
             realtime: "https://web.kick.com/api/v1/realtime".into(),
+            viewer: default_viewer(),
         }
     }
 }
@@ -70,6 +78,12 @@ impl Endpoints {
     /// The realtime endpoints somewhere else.
     pub fn with_realtime(mut self, url: impl Into<String>) -> Self {
         self.realtime = url.into();
+        self
+    }
+
+    /// The viewer presence service somewhere else.
+    pub fn with_viewer(mut self, url: impl Into<String>) -> Self {
+        self.viewer = url.into();
         self
     }
 }

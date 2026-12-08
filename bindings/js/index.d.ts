@@ -170,3 +170,46 @@ export interface FetchAllFollowedOptions {
  */
 export function fetchAllFollowed(options: FetchAllFollowedOptions): Promise<FollowedChannel[]>;
 
+
+/** What connectViewer needs; every optional one may be left out or undefined. */
+export interface ViewerOptions {
+  /**
+   * The channel being watched. Each connection asks Kick which livestream it is
+   * on (an offline channel is retried), and the client token is looked for here.
+   */
+  channelSlug: string;
+  /** A client token you hold; skips the lookup, and the retry with a fresh one. */
+  clientToken?: string;
+  endpoints?: Endpoints;
+  /** Called when the presence socket opens (true) or is lost (false). */
+  onState?: (connected: boolean) => void;
+  /** Why a connection was lost or not made; a reconnect follows. */
+  onDrop?: (reason: string) => void;
+  onError?: (error: unknown) => void;
+  fetch?: typeof fetch;
+  WebSocket?: ChatSocketConstructor;
+  createSocket?: (url: string) => ChatSocket;
+  /** Whole ms from a clock that only goes forward. Default performance.now(). */
+  now?: () => number;
+  /** Bounds each HTTP request. Default 10000. */
+  timeoutMs?: number;
+}
+
+/**
+ * Kick's presence client token, read out of the scripts a channel page loads.
+ * Kept for the process; `refresh` looks again.
+ */
+export function discoverViewerClientToken(options: {
+  channelSlug: string;
+  endpoints?: Endpoints;
+  fetch?: typeof fetch;
+  refresh?: boolean;
+  timeoutMs?: number;
+}): Promise<string>;
+
+/**
+ * Keeps one viewer presence socket up for a stream being watched, until close().
+ * This is what makes a player count as a viewer: one per stream a person is
+ * actually watching, opened when playback starts and closed when it stops.
+ */
+export function connectViewer(options: ViewerOptions): { close(): void };

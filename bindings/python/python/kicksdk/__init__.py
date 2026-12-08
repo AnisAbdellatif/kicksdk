@@ -28,6 +28,7 @@ __all__ = [
     "events",
     "content",
     "realtime",
+    "viewer",
     "public_api",
     "website",
     "webhooks",
@@ -127,5 +128,5 @@ def _requests(_fn: str, /, **kw: Any) -> list[Request]:
     return [Request._from(r) for r in _call(_fn, **kw)]
 
 
-from . import content, events, public_api, realtime, webhooks, website  # noqa: E402
+from . import content, events, public_api, realtime, viewer, webhooks, website  # noqa: E402
 from . import ads, channels, chat, drops, moderation, oauth, rewards  # noqa: E402

@@ -1,0 +1,6 @@
+{"ms":0,"direction":"out","frame":"{\"type\":\"user_event\",\"data\":{\"message\":{\"name\":\"tracking.user.watch.livestream\",\"channel_id\":900000001,\"livestream_id\":900000002,\"vod_id\":\"00000000-0000-4000-8000-000000000001\"}}}"}
+{"ms":0,"direction":"out","frame":"{\"type\":\"channel_handshake\",\"data\":{\"message\":{\"channelId\":\"900000001\"}}}"}
+{"ms":15001,"direction":"out","frame":"{\"type\":\"channel_handshake\",\"data\":{\"message\":{\"channelId\":\"900000001\"}}}"}
+{"ms":30002,"direction":"out","frame":"{\"type\":\"ping\"}"}
+{"ms":30016,"direction":"out","frame":"{\"type\":\"channel_handshake\",\"data\":{\"message\":{\"channelId\":\"900000001\"}}}"}
+{"ms":30221,"direction":"in","frame":"{\"type\":\"pong\"}"}

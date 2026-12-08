@@ -351,3 +351,17 @@ def test_next_delay_for_refuses_a_bad_wait() -> None:
     for bad in (-1, 1.5, "300000", True):
         with pytest.raises((TypeError, ValueError)):
             b.next_delay_for(bad, 0.0)  # type: ignore[arg-type]
+
+
+def test_viewer_session_sends_what_kick_expects() -> None:
+    from kicksdk import viewer
+
+    uuid = "00000000-0000-4000-8000-000000000001"
+    out = viewer.open(900000001, 900000002, uuid, 0)
+    texts = [a["text"] for a in out["actions"] if a["action"] == "send"]
+    assert json.loads(texts[0])["data"]["message"]["vod_id"] == uuid
+    assert json.loads(texts[1])["type"] == "channel_handshake"
+    out = viewer.tick(out["state"], 15001)
+    assert [json.loads(a["text"])["type"] for a in out["actions"]] == ["channel_handshake"]
+    out = viewer.tick(out["state"], 30002)
+    assert json.loads(out["actions"][0]["text"]) == {"type": "ping"}

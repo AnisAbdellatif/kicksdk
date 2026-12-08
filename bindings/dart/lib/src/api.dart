@@ -101,6 +101,64 @@ abstract final class Realtime {
   static int retryAfterMs(int code) => native.call('realtime.retry_after_ms', {'code': code}) as int;
 }
 
+/// Viewer presence: how kick.com's player makes a viewer count (docs/KICK.md
+/// §6.5). Kick counts a socket next to the video, not the video fetch. This is
+/// for a real viewer's player: one socket per stream being watched, open only
+/// while it plays. `package:kicksdk/io.dart`'s `connectViewer` drives it.
+///
+/// The client token (`X-CLIENT-TOKEN`) is not embedded: Kick ships it in its
+/// own JavaScript and can change it, so read it out of the page's scripts
+/// ([pageRequest], [bundleUrls], [findClientToken]) and look again on a
+/// 401/403 from [parseToken].
+abstract final class Viewer {
+  /// A channel's current livestream (`/api/v2/channels/<slug>/info`).
+  static KickRequest watchRequest(String slug, {Map<String, String>? endpoints}) =>
+      _req('viewer.watch_request', {'slug': slug}, endpoints);
+
+  /// `{channel_id, livestream_id, livestream_uuid}`; throws if the channel is not live.
+  static Json parseWatch(int status, String body) => _parse('viewer.parse_watch', status, body);
+
+  /// Kick's channel page (HTML), for [bundleUrls].
+  static KickRequest pageRequest(String slug, {Map<String, String>? endpoints}) =>
+      _req('viewer.page_request', {'slug': slug}, endpoints);
+
+  /// The Kick-hosted scripts a page loads, absolute, each once.
+  static List<String> bundleUrls(String html) =>
+      (native.call('viewer.bundle_urls', {'html': html}) as List).cast<String>();
+
+  /// The presence client token inside one script, or null.
+  static String? findClientToken(String js) => native.call('viewer.find_client_token', {'js': js}) as String?;
+
+  /// The connection token request, for Kick's front-end [clientToken].
+  static KickRequest tokenRequest(String clientToken, {Map<String, String>? endpoints}) =>
+      _req('viewer.token_request', {'client_token': clientToken}, endpoints);
+
+  /// The connection token. A 401 or 403 means the client token is stale.
+  static String parseToken(int status, String body) => _parse('viewer.parse_token', status, body);
+
+  /// The socket to open, with `Origin: https://kick.com`.
+  static String connectUrl(String token, {Map<String, String>? endpoints}) =>
+      native.call('viewer.connect_url', _with(endpoints, {'token': token})) as String;
+
+  /// The socket opened: `{"state", "actions"}`. `livestreamUuid` is
+  /// [parseWatch]'s. Actions are `{"action": "send", "text"}` and
+  /// `{"action": "close", "reason"}`; pass `state` back to [receive] and [tick].
+  static Json open(int channelId, int livestreamId, String livestreamUuid, int now) =>
+      native.call('viewer.open', {
+            'channel_id': channelId,
+            'livestream_id': livestreamId,
+            'livestream_uuid': livestreamUuid,
+            'now': now,
+          })
+          as Json;
+
+  /// A text frame arrived: `{"state", "actions"}`.
+  static Json receive(Json state, String text) => native.call('viewer.receive', {'state': state, 'text': text}) as Json;
+
+  /// About once a second: what is due, or a close when a ping went unanswered.
+  static Json tick(Json state, int now) => native.call('viewer.tick', {'state': state, 'now': now}) as Json;
+}
+
 /// One connection's worth of Kick's Centrifugo protocol. Each method returns
 /// the actions to carry out: `{"action": "send", "text": ...}`,
 /// `{"action": "close", "code", "reason", "terminal", "retry_after_ms"}`

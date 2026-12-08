@@ -1,4 +1,5 @@
 /// [connectChat]: Kick's chat feed over `dart:io`'s HttpClient and WebSocket.
+/// [connectViewer]: the viewer presence socket, the same way.
 library;
 
 import 'dart:async';
@@ -436,6 +437,255 @@ ChatConnection connectChat({
 
   connect().catchError(report);
   return ChatConnection._(stop, done.future);
+}
+
+/// A live presence connection, from [connectViewer].
+class ViewerConnection {
+  final void Function() _close;
+
+  /// Completes once [close] has been called.
+  final Future<void> done;
+
+  ViewerConnection._(this._close, this.done);
+
+  /// Stops for good and closes the socket. Safe to call more than once.
+  void close() => _close();
+}
+
+String? _viewerClientToken;
+Future<String>? _viewerLookup;
+
+/// Kick's presence client token (`X-CLIENT-TOKEN`), read out of the scripts the
+/// channel page loads: nothing about it is built in, because Kick can change it.
+///
+/// Kept for the process and shared by concurrent callers; `refresh` looks
+/// again (after a 401/403 from [Viewer.parseToken]). Fetches the page, then up
+/// to six of its scripts at a time until one has the token.
+Future<String> discoverViewerClientToken({
+  required String channelSlug,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+  bool refresh = false,
+}) {
+  final known = _viewerClientToken;
+  if (!refresh && known != null) return Future.value(known);
+  final pending = _viewerLookup;
+  if (!refresh && pending != null) return pending;
+  final lookup = _lookUpViewerClientToken(channelSlug, endpoints, timeout);
+  _viewerLookup = lookup;
+  lookup.then(
+    (t) {
+      _viewerClientToken = t;
+      if (identical(_viewerLookup, lookup)) _viewerLookup = null;
+    },
+    onError: (Object _) {
+      if (identical(_viewerLookup, lookup)) _viewerLookup = null;
+    },
+  );
+  return lookup;
+}
+
+Future<String> _lookUpViewerClientToken(String slug, Map<String, String>? endpoints, Duration timeout) async {
+  final http = HttpClient()..connectionTimeout = timeout;
+  try {
+    final page = await _send(http, Viewer.pageRequest(slug, endpoints: endpoints), timeout);
+    if (page.$1 != 200) throw HttpException('kick.com/$slug answered ${page.$1}');
+    final urls = Viewer.bundleUrls(page.$2);
+    var next = 0;
+    String? found;
+    Future<void> worker() async {
+      while (found == null && next < urls.length) {
+        final url = Uri.parse(urls[next++]);
+        try {
+          final r = await _send(http, KickRequest('GET', url, const [], null), timeout);
+          if (r.$1 == 200) found ??= Viewer.findClientToken(r.$2);
+        } catch (_) {
+          // One script failing to load is not the answer: try the others.
+        }
+      }
+    }
+
+    await Future.wait([for (var i = 0; i < 6; i++) worker()]);
+    return found ?? (throw StateError('no presence client token in ${urls.length} Kick scripts'));
+  } finally {
+    http.close(force: true);
+  }
+}
+
+/// Keeps one viewer presence socket up for a stream that is being watched, until
+/// [ViewerConnection.close]. Open it when playback starts and close it when it
+/// stops: this is what makes a player count as a viewer (docs/KICK.md §6.4), so
+/// it is for the stream a person is actually watching, one per stream.
+///
+/// Every connection first asks Kick which livestream `channelSlug` is on
+/// ([Viewer.watchRequest]), so a stream that restarted, or a channel that went
+/// offline (retried until it is live again), needs nothing from the caller. The
+/// client token is looked for in Kick's scripts ([discoverViewerClientToken]);
+/// pass `clientToken` to use one you hold instead (no lookup, and no retry with
+/// a fresh one).
+///
+/// Whatever ends a connection (a failed request, an offline channel, a refused
+/// token, the socket closing, no pong), it waits as [backoff] says (1 s doubling
+/// to 30 s, jittered) and connects again; a 401/403 on the token also looks for
+/// the client token again. `onDrop` gets why, `onState` whether the socket is open, `onError` what
+/// a callback threw (else stderr). Sends `Origin: https://kick.com`.
+ViewerConnection connectViewer({
+  required String channelSlug,
+  String? clientToken,
+  void Function(bool connected)? onState,
+  void Function(String reason)? onDrop,
+  void Function(Object error, StackTrace stack)? onError,
+  Map<String, String>? endpoints,
+  Duration timeout = const Duration(seconds: 10),
+  Backoff? backoff,
+}) {
+  final http = HttpClient()..connectionTimeout = timeout;
+  final delays = backoff ?? Backoff();
+  final random = Random();
+  final clock = Stopwatch()..start();
+  int now() => clock.elapsedMilliseconds;
+  final done = Completer<void>();
+  var closed = false;
+  var stale = false;
+  WebSocket? ws;
+  Timer? ticker;
+  Timer? retry;
+  late void Function() connect;
+
+  void report(Object error, StackTrace stack) {
+    final handler = onError;
+    if (!closed && handler != null) {
+      try {
+        handler(error, stack);
+        return;
+      } catch (_) {}
+    }
+    stderr.writeln('kicksdk connectViewer: $error\n$stack');
+  }
+
+  void guard(void Function() f) {
+    try {
+      f();
+    } catch (e, st) {
+      report(e, st);
+    }
+  }
+
+  void stop() {
+    if (closed) return;
+    closed = true;
+    ticker?.cancel();
+    retry?.cancel();
+    final socket = ws;
+    ws = null;
+    if (socket != null) _discard(socket);
+    http.close(force: true);
+    done.complete();
+  }
+
+  void lost(String reason) {
+    if (closed) return;
+    ticker?.cancel();
+    final socket = ws;
+    ws = null;
+    if (socket != null) {
+      _discard(socket);
+      guard(() => onState?.call(false));
+    }
+    guard(() => onDrop?.call(reason));
+    retry = Timer(delays.nextDelayJittered(random.nextDouble()), connect);
+  }
+
+  connect = () async {
+    if (closed) return;
+    final String token;
+    final Json watch;
+    final WebSocket socket;
+    try {
+      final w = await _send(http, Viewer.watchRequest(channelSlug, endpoints: endpoints), timeout);
+      watch = Viewer.parseWatch(w.$1, w.$2);
+      if (closed) return;
+      var client =
+          clientToken ??
+          await discoverViewerClientToken(
+            channelSlug: channelSlug,
+            endpoints: endpoints,
+            timeout: timeout,
+            refresh: stale,
+          );
+      stale = false;
+      var t = await _send(http, Viewer.tokenRequest(client, endpoints: endpoints), timeout);
+      if ((t.$1 == 401 || t.$1 == 403) && clientToken == null) {
+        // Kick changed it: look again, once, before backing off.
+        client = await discoverViewerClientToken(
+          channelSlug: channelSlug,
+          endpoints: endpoints,
+          timeout: timeout,
+          refresh: true,
+        );
+        t = await _send(http, Viewer.tokenRequest(client, endpoints: endpoints), timeout);
+      }
+      token = Viewer.parseToken(t.$1, t.$2);
+      if (closed) return;
+      socket = await _openSocket(Viewer.connectUrl(token, endpoints: endpoints), http, timeout);
+    } catch (e) {
+      if (closed) return;
+      lost('$e');
+      return;
+    }
+    if (closed) {
+      _discard(socket);
+      return;
+    }
+    ws = socket;
+    var state = <String, dynamic>{};
+    // Applies a call's result: keeps the state, sends what is due, and gives up
+    // on the connection if the session asks.
+    void apply(Json out) {
+      if (ws != socket) return;
+      state = out['state'] as Json;
+      for (final a in (out['actions'] as List).cast<Json>()) {
+        switch (a['action']) {
+          case 'send':
+            socket.add(a['text'] as String);
+          case 'close':
+            lost(a['reason'] as String);
+            return;
+        }
+      }
+    }
+
+    socket.listen(
+      (frame) {
+        if (ws == socket && frame is String) guard(() => apply(Viewer.receive(state, frame)));
+      },
+      onError: (Object e) {
+        if (ws == socket) lost('$e');
+      },
+      onDone: () {
+        if (ws == socket) lost('socket closed');
+      },
+      cancelOnError: true,
+    );
+    guard(() {
+      apply(
+        Viewer.open(
+          watch["channel_id"] as int,
+          watch["livestream_id"] as int,
+          watch["livestream_uuid"] as String,
+          now(),
+        ),
+      );
+      guard(() => onState?.call(true));
+    });
+    ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (ws == socket) guard(() => apply(Viewer.tick(state, now())));
+    });
+    delays.reset();
+  };
+
+  connect();
+  return ViewerConnection._(stop, done.future);
 }
 
 /// Fetches every followed channel for the viewer session.

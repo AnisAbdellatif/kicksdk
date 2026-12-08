@@ -22,7 +22,7 @@ use kicksdk::http::{Endpoints, Method};
 use kicksdk::ids::{ChannelId, ChatroomId, UserId};
 use kicksdk::public_api::{ads, channels, chat, drops, moderation, rewards};
 use kicksdk::realtime;
-use kicksdk::{content, events, oauth, public_api, webhooks, website};
+use kicksdk::{content, events, oauth, public_api, viewer, webhooks, website};
 use serde::Serialize;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
@@ -39,6 +39,8 @@ export interface Endpoints {
   website?: string | undefined;
   /** The realtime endpoints: `https://web.kick.com/api/v1/realtime`. */
   realtime?: string | undefined;
+  /** The viewer presence service: `https://websockets.kick.com/viewer/v1`. */
+  viewer?: string | undefined;
 }
 
 /** The message a reply answers, from its chat event: `sender_id` is the sender's user id. */
@@ -598,7 +600,7 @@ fn to_endpoints(value: Option<EndpointsArg>) -> Result<Endpoints, JsValue> {
         return Ok(Endpoints::default());
     }
     if !value.is_object() || js_sys::Array::is_array(&value) {
-        return Err(type_error("endpoints must be an object: {api?, id?, website?, realtime?}"));
+        return Err(type_error("endpoints must be an object: {api?, id?, website?, realtime?, viewer?}"));
     }
     // Partial overrides are filled from the defaults; a key given as
     // undefined (or null) keeps Kick's URL.
@@ -798,6 +800,88 @@ impl Session {
     pub fn is_connected(&self) -> bool {
         self.0.is_connected()
     }
+}
+
+/// Kick's channel page, which lists the scripts the player runs
+/// (`viewerBundleUrls` reads them).
+#[wasm_bindgen(js_name = viewerPageRequest)]
+pub fn viewer_page_request(slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    out(&viewer::page_request(&to_endpoints(endpoints)?, slug).map_err(fail)?)
+}
+
+/// A channel's current livestream (`GET /api/v2/channels/<slug>/info`).
+#[wasm_bindgen(js_name = viewerWatchRequest)]
+pub fn viewer_watch_request(slug: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    out(&viewer::watch_request(&to_endpoints(endpoints)?, slug).map_err(fail)?)
+}
+
+/// `{channel_id, livestream_id, livestream_uuid}` from that answer; an error if the channel is not live.
+#[wasm_bindgen(js_name = parseViewerWatch)]
+pub fn parse_viewer_watch(status: Num, body: &str) -> Result<JsValue, JsValue> {
+    result(viewer::parse_watch(http_status(&status)?, body))
+}
+
+/// The Kick-hosted scripts a channel page loads, absolute, each once.
+#[wasm_bindgen(js_name = viewerBundleUrls)]
+pub fn viewer_bundle_urls(html: &str) -> Vec<String> {
+    viewer::bundle_urls(html)
+}
+
+/// The presence client token inside one of those scripts, or undefined.
+#[wasm_bindgen(js_name = findViewerClientToken)]
+pub fn find_viewer_client_token(js: &str) -> Option<String> {
+    viewer::find_client_token(js)
+}
+
+/// The presence connection token request, for Kick's front-end `clientToken`.
+#[wasm_bindgen(js_name = viewerTokenRequest)]
+pub fn viewer_token_request(client_token: &str, endpoints: Option<EndpointsArg>) -> Result<JsValue, JsValue> {
+    out(&viewer::token_request(&to_endpoints(endpoints)?, client_token).map_err(fail)?)
+}
+
+/// The connection token from that answer. A 401 or 403 means the client token is stale.
+#[wasm_bindgen(js_name = parseViewerToken)]
+pub fn parse_viewer_token(status: Num, body: &str) -> Result<String, JsValue> {
+    viewer::parse_token(http_status(&status)?, body).map_err(fail)
+}
+
+/// The presence socket for a connection token (`Origin: https://kick.com` is the host's to set).
+#[wasm_bindgen(js_name = viewerConnectUrl)]
+pub fn viewer_connect_url(token: &str, endpoints: Option<EndpointsArg>) -> Result<String, JsValue> {
+    viewer::connect_url(&to_endpoints(endpoints)?, token).map_err(fail)
+}
+
+/// The presence socket opened: `{state, actions}`. Keep `state` and give it
+/// back to `viewerReceive` and `viewerTick`; `now` is whole milliseconds from a
+/// clock that only goes forward. `livestreamUuid` is `parseViewerWatch`'s.
+#[wasm_bindgen(js_name = viewerOpen)]
+pub fn viewer_open(channel_id: Id, livestream_id: Id, livestream_uuid: &str, now: Num) -> Result<JsValue, JsValue> {
+    let watch = viewer::Watch::new(
+        ChannelId(id("channelId", &channel_id)?),
+        id("livestreamId", &livestream_id)?,
+        livestream_uuid,
+    )
+    .map_err(fail)?;
+    let (state, actions) = viewer::open(watch, now_ms(&now)?);
+    out(&serde_json::json!({ "state": state, "actions": actions }))
+}
+
+fn viewer_state(state: JsValue) -> Result<viewer::Session, JsValue> {
+    serde_wasm_bindgen::from_value(state).map_err(|e| type_error(&format!("state: {e}")))
+}
+
+/// A text frame arrived: `{state, actions}`.
+#[wasm_bindgen(js_name = viewerReceive)]
+pub fn viewer_receive(state: JsValue, text: &str) -> Result<JsValue, JsValue> {
+    let (state, actions) = viewer::receive(viewer_state(state)?, text);
+    out(&serde_json::json!({ "state": state, "actions": actions }))
+}
+
+/// Call about once a second: what is due, or a close when a ping went unanswered.
+#[wasm_bindgen(js_name = viewerTick)]
+pub fn viewer_tick(state: JsValue, now: Num) -> Result<JsValue, JsValue> {
+    let (state, actions) = viewer::tick(viewer_state(state)?, now_ms(&now)?);
+    out(&serde_json::json!({ "state": state, "actions": actions }))
 }
 
 /// The largest `retryAfterMs` `nextDelayFor` takes: its wait, at most 7.5

@@ -14,6 +14,17 @@ import initWasm, {
   initSync,
   Session,
   Backoff,
+  viewerOpen,
+  viewerReceive,
+  viewerTick,
+  viewerWatchRequest,
+  parseViewerWatch,
+  viewerPageRequest,
+  viewerBundleUrls,
+  findViewerClientToken,
+  viewerTokenRequest,
+  parseViewerToken,
+  viewerConnectUrl,
   chatChannels,
   chatConnectionRequest,
   connectionRequest,
@@ -542,6 +553,237 @@ export function connectChat(o) {
       detach();
       release();
     }
+  };
+}
+
+let viewerClientToken = null;
+let viewerLookup = null;
+
+/**
+ * Kick's presence client token (`X-CLIENT-TOKEN`), read out of the scripts a
+ * channel page loads: nothing about it is built in, because Kick can change
+ * it. Kept for the process and shared by concurrent callers; `refresh` looks
+ * again (after a 401 or 403 from parseViewerToken). Fetches the page, then up
+ * to six scripts at a time until one has the token. In a browser this only
+ * works from kick.com (CORS); elsewhere pass a `fetch`.
+ *
+ * @param {{channelSlug: string, endpoints?: object, fetch?: Function, refresh?: boolean, timeoutMs?: number}} o
+ * @returns {Promise<string>}
+ */
+export function discoverViewerClientToken(o) {
+  if (!o.refresh && viewerClientToken) return Promise.resolve(viewerClientToken);
+  if (!o.refresh && viewerLookup) return viewerLookup;
+  const lookup = lookUpViewerClientToken(o).then(
+    (t) => {
+      viewerClientToken = t;
+      if (viewerLookup === lookup) viewerLookup = null;
+      return t;
+    },
+    (e) => {
+      if (viewerLookup === lookup) viewerLookup = null;
+      throw e;
+    },
+  );
+  viewerLookup = lookup;
+  return lookup;
+}
+
+/** One GET or request within `timeoutMs`, whole body as text. */
+async function timedFetch(fetchImpl, url, init, timeoutMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetchImpl(url, { ...init, signal: ctrl.signal });
+    return { status: res.status, body: await res.text() };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const asInit = (r) => ({ method: r.method, headers: Object.fromEntries(r.headers), body: r.body ?? undefined });
+
+async function lookUpViewerClientToken(o) {
+  const fetchImpl = o.fetch || ((...a) => globalThis.fetch(...a));
+  const timeoutMs = o.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const page = viewerPageRequest(o.channelSlug, o.endpoints);
+  const { status, body } = await timedFetch(fetchImpl, page.url, asInit(page), timeoutMs);
+  if (status !== 200) throw new Error(`kick.com/${o.channelSlug} answered ${status}`);
+  const urls = viewerBundleUrls(body);
+  let next = 0;
+  let found = null;
+  const worker = async () => {
+    while (!found && next < urls.length) {
+      try {
+        const r = await timedFetch(fetchImpl, urls[next++], { method: 'GET' }, timeoutMs);
+        if (r.status === 200) found ||= findViewerClientToken(r.body) ?? null;
+      } catch {
+        // One script failing to load is not the answer: try the others.
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  if (!found) throw new Error(`no presence client token in ${urls.length} Kick scripts`);
+  return found;
+}
+
+/**
+ * Keeps one viewer presence socket up for a stream that is being watched,
+ * until close(). Open it when playback starts and close it when it stops:
+ * this is what makes a player count as a viewer (KICK.md 6.5), so it is for
+ * the stream a person is actually watching, one per stream. Whatever ends a
+ * connection (a failed request, a refused token, the socket closing, no
+ * pong, an offline channel), it waits (1 s doubling to 30 s) and connects again,
+ * asking Kick which livestream the channel is on each time; a 401 or 403 on
+ * the token also looks for the client token again. Needs
+ * `Origin: https://kick.com` on the socket, so in a browser only from kick.com.
+ *
+ * @param {object} o  ViewerOptions, in index.d.ts
+ * @returns {{ close(): void }}
+ */
+export function connectViewer(o) {
+  if (!o || typeof o.channelSlug !== 'string') throw new TypeError('connectViewer: channelSlug is required');
+  const timeoutMs = o.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  if (typeof timeoutMs !== 'number' || !(timeoutMs > 0 && timeoutMs <= MAX_TIMEOUT_MS)) {
+    throw new RangeError(`connectViewer: timeoutMs must be a number of ms above 0, at most ${MAX_TIMEOUT_MS}`);
+  }
+  // Checked here, where a mistake throws, rather than failing every reconnect.
+  viewerWatchRequest(o.channelSlug, o.endpoints);
+  viewerConnectUrl('x', o.endpoints);
+  const fetchImpl = o.fetch || ((...a) => globalThis.fetch(...a));
+  const createSocket = socketFactory(o);
+  if (!createSocket) throw new TypeError(`connectViewer: ${NO_WEBSOCKET}`);
+  const now = sessionClock(o.now, (e) => report(e));
+
+  const backoff = new Backoff();
+  let closed = false;
+  let ws = null;
+  let ticker = null;
+  let retry = null;
+  let stale = false;
+
+  function report(error) {
+    if (o.onError && !closed) {
+      try {
+        o.onError(error);
+        return;
+      } catch (e) {
+        error = e;
+      }
+    }
+    console.error('kicksdk connectViewer:', error);
+  }
+
+  function callback(name, ...args) {
+    if (closed || typeof o[name] !== 'function') return;
+    try {
+      o[name](...args);
+    } catch (e) {
+      report(e);
+    }
+  }
+
+  function drop(reason) {
+    if (closed) return;
+    clearInterval(ticker);
+    const socket = ws;
+    ws = null;
+    if (socket) {
+      try {
+        socket.close();
+      } catch {
+        // Already closing.
+      }
+      callback('onState', false);
+    }
+    callback('onDrop', reason);
+    retry = setTimeout(connect, backoff.nextDelayJittered(Math.random()));
+  }
+
+  async function connect() {
+    if (closed) return;
+    let url;
+    let watch;
+    try {
+      const wr = viewerWatchRequest(o.channelSlug, o.endpoints);
+      const w = await timedFetch(fetchImpl, wr.url, asInit(wr), timeoutMs);
+      watch = parseViewerWatch(w.status, w.body);
+      if (closed) return;
+      let client =
+        o.clientToken ??
+        (await discoverViewerClientToken({ ...o, fetch: fetchImpl, timeoutMs, refresh: stale }));
+      stale = false;
+      const ask = (c) => {
+        const r = viewerTokenRequest(c, o.endpoints);
+        return timedFetch(fetchImpl, r.url, asInit(r), timeoutMs);
+      };
+      let t = await ask(client);
+      if ((t.status === 401 || t.status === 403) && !o.clientToken) {
+        // Kick changed it: look again, once, before backing off.
+        client = await discoverViewerClientToken({ ...o, fetch: fetchImpl, timeoutMs, refresh: true });
+        t = await ask(client);
+      }
+      url = viewerConnectUrl(parseViewerToken(t.status, t.body), o.endpoints);
+    } catch (e) {
+      drop(message(e));
+      return;
+    }
+    if (closed) return;
+    let state = null;
+    let socket;
+    // Keeps the state a call returned, then does what it asks.
+    const run = (out) => {
+      state = out.state;
+      for (const a of out.actions) {
+        if (a.action === 'send') socket.send(a.text);
+        else if (a.action === 'close') return drop(a.reason);
+      }
+    };
+    const guarded = (fn) => (...args) => {
+      if (ws !== socket) return;
+      try {
+        fn(...args);
+      } catch (e) {
+        report(e);
+        drop(`kicksdk: ${message(e)}`);
+      }
+    };
+    try {
+      socket = createSocket(url);
+    } catch (e) {
+      drop(message(e));
+      return;
+    }
+    ws = socket;
+    socket.onopen = guarded(() => {
+      run(viewerOpen(watch.channel_id, watch.livestream_id, watch.livestream_uuid, now()));
+      callback('onState', true);
+      backoff.reset();
+      ticker = setInterval(guarded(() => run(viewerTick(state, now()))), 1000);
+    });
+    socket.onmessage = guarded((ev) => {
+      if (typeof ev.data === 'string') run(viewerReceive(state, ev.data));
+    });
+    socket.onerror = guarded(() => drop('socket error'));
+    socket.onclose = guarded(() => drop('socket closed'));
+  }
+
+  connect().catch(report);
+  return {
+    close() {
+      if (closed) return;
+      closed = true;
+      clearInterval(ticker);
+      clearTimeout(retry);
+      const socket = ws;
+      ws = null;
+      if (socket) {
+        try {
+          socket.close();
+        } catch {
+          // Already closing.
+        }
+      }
+    },
   };
 }
 
