@@ -21,7 +21,7 @@ defmodule Kicksdk.Viewer do
   def watch_request(slug, endpoints \\ nil),
     do: Kicksdk.call("viewer.watch_request", %{slug: slug, endpoints: endpoints})
 
-  @doc "`%{\"channel_id\" => _, \"livestream_id\" => _, \"livestream_uuid\" => _}`; an error if the channel is not live."
+  @doc "A map with `channel_id`, `livestream_id` and `livestream_uuid`; an error if the channel is not live."
   @spec parse_watch(integer(), binary()) :: Kicksdk.result(map())
   def parse_watch(status, body),
     do: Kicksdk.call("viewer.parse_watch", %{status: status, body: body})
