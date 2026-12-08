@@ -1,5 +1,5 @@
 # Changelog
-## Unreleased
+## 0.4.0-beta.9
 ### Viewer presence
 - New `viewer` module: how kick.com's player makes a viewer count (`wss://websockets.kick.com/viewer/v1/connect`, KICK.md §6.5, recorded 2026-12-08). `watch_request`/`parse_watch` (`/api/v2/channels/<slug>/info`: the livestream's ids and UUID), `token_request`/`parse_token`, `connect_url`, and a `Session` state machine (the watch event, a handshake every 15 s, a ping every 30 s, a close when a ping goes unanswered for 20 s).
 - The client token (`X-CLIENT-TOKEN`) is not embedded: `page_request`, `bundle_urls` and `find_client_token` read it out of Kick's own scripts at run time, so a change on Kick's side needs no release. `bundle_urls` returns only `https` URLs on `kick.com` and its subdomains.
